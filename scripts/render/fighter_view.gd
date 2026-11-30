@@ -45,6 +45,12 @@ func _ready() -> void:
 	_yaw = _target_yaw()
 	_sync(0.0)
 
+## Song Hùng: placed at once where its fighter now is, no slide or old trail.
+func enter_stage() -> void:
+	_trail_pts.clear()
+	_yaw = _target_yaw()
+	_sync(0.0)
+
 func _process(delta: float) -> void:
 	_sync(delta)
 

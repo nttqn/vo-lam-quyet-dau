@@ -68,6 +68,7 @@ static func mode_name(mode: String) -> String:
 		"dungeon": return "Phó Bản"
 		"wboss": return "Boss Thế Giới"
 		"kyngo": return "Kỳ Ngộ"
+		"songhung": return "Song Hùng"
 	return "Trận đấu"
 
 # ------------------------------------------------------------- saved fights

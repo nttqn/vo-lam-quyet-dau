@@ -45,9 +45,13 @@ func _ready() -> void:
 		lv.add_child(Ban.notice(16))
 	_status = UI.label("Đang tìm đối thủ…", 18, Color(0.85, 0.82, 0.75))
 	lv.add_child(_status)
+	var rs := ScrollContainer.new()
+	rs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lv.add_child(rs)
 	_rivals = UI.vbox(8)
-	_rivals.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lv.add_child(_rivals)
+	_rivals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rs.add_child(_rivals)
 	var rb := UI.button("Đổi đối thủ", _load, 20)
 	lv.add_child(rb)
 	var rp := UI.panel(Color(0.07, 0.05, 0.06, 0.92))
@@ -95,8 +99,53 @@ func _load() -> void:
 	if docs.size() < 4:
 		docs.append_array(Duel.bots(h, 4 - docs.size()))
 	_status.text = "Chưa kết nối được máy chủ: tạm đấu với cao thủ ẩn danh." if _offline and Cloud.enabled() else ("Cao thủ quanh điểm của bạn:" if not _offline else "Đấu với cao thủ ẩn danh.")
+	await Revenge.check()
+	if not is_inside_tree():
+		return
+	for c in _rivals.get_children():   # Đổi đối thủ pressed twice in a row
+		c.queue_free()
+	if Revenge.pending() > 0:
+		_rivals.add_child(UI.label(L.f("Phục Thù  ·  còn %d lượt hôm nay, không tốn lượt Tỉ Võ", Revenge.left(h)), 18, Color(1.0, 0.55, 0.45), UI.bold))
+		for r in Revenge.rows.slice(0, 3):
+			_rivals.add_child(_revenge_row(r))
 	for doc in docs:
 		_rivals.add_child(_rival_row(doc))
+
+## Someone beat this hero's shadow: one answer, +50% points, no ticket.
+func _revenge_row(r: Dictionary) -> Control:
+	var h := Game.hero
+	var p := UI.panel(Color(0.17, 0.05, 0.05, 0.95), Color(0.9, 0.35, 0.3))
+	var row := UI.hbox(12)
+	p.add_child(row)
+	var info := UI.vbox(2)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	info.add_child(UI.label(L.f("%s đã thắng bóng của bạn", Chat.safe_name(r.get("name", "?"))), 20, Color(1.0, 0.8, 0.7), UI.bold))
+	info.add_child(UI.label(L.f("%s  ·  Cấp %d  ·  Lực chiến %d", [Sects.get_sect(str(r.get("sect", "vo_dang"))).name, int(r.get("level", 1)), int(r.get("power", 0))]), 16, Color(0.85, 0.82, 0.75)))
+	info.add_child(UI.label(L.f("Thắng: thêm nửa số điểm, Ngọc +%d", Revenge.JADE), 15, Color(0.6, 1, 0.6)))
+	var b := UI.gold_button("Phục thù", func(): pass, 20, 150)
+	b.disabled = Revenge.left(h) <= 0
+	b.pressed.connect(_revenge.bind(r, b, p))
+	row.add_child(b)
+	return p
+
+func _revenge(r: Dictionary, b: Button, p: Control) -> void:
+	b.disabled = true
+	var got: Dictionary = await Cloud.fetch_doc("%s/%s" % [Duel.collection(), Revenge.by(r)])
+	if not is_inside_tree():
+		return
+	var doc: Dictionary = got.fields
+	doc["_id"] = Revenge.by(r)
+	if int(got.code) == 200 and Build.shadow_ok(doc):
+		Flow.start_duel(doc, r)
+		return
+	if int(got.code) == 200 or int(got.code) == 404:
+		Revenge.drop(r)
+		p.queue_free()
+		toast("Đối thủ này không còn trong mùa Tỉ Võ", Color(1, 0.7, 0.5))
+	else:
+		b.disabled = false
+		toast("Chưa kết nối được máy chủ, thử lại sau", Color(1, 0.7, 0.5))
 
 func _rival_row(doc: Dictionary) -> Control:
 	var d := Duel.ensure(Game.hero)

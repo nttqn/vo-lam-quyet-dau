@@ -71,7 +71,7 @@ func _ready() -> void:
 			body.add_child(srow)
 	elif out.mode == "duel":
 		var dl := int(out.delta)
-		body.add_child(UI.label(L.f("Tỉ Võ với %s", out.foe), 24))
+		body.add_child(UI.label(L.f("Phục Thù: %s" if out.get("rev", false) else "Tỉ Võ với %s", out.foe), 24))
 		body.add_child(UI.label(L.f("Điểm tỉ võ %s%d  →  %d (%s)", ["+" if dl >= 0 else "", dl, int(h.duel.score), Duel.tier(int(h.duel.score))[0]]), 26, Color(0.6, 1, 0.6) if dl >= 0 else Color(1, 0.6, 0.5), UI.bold))
 	elif out.mode == "wboss":
 		var wb := WBoss.ensure(h)
@@ -79,6 +79,16 @@ func _ready() -> void:
 		body.add_child(UI.label(L.f("Hôm nay: %s sát thương  ·  còn %d lượt", [UI.fmt(int(wb.dmg)), WBoss.left(h)]), 20, Color(0.85, 0.82, 0.76)))
 	elif out.mode == "tower":
 		body.add_child(UI.label(L.f("Tháp Thí Luyện — Tầng %d", int(out.f)) + (" · vượt tầng mới!" if out.won and int(out.f) == Tower.best(h) else ""), 26, UI.GOLD, UI.bold))
+	elif out.mode == "songhung":
+		body.add_child(UI.label(L.f("Song Hùng — Ải %d", int(out.f)) + "  ·  " + L.t(str(SongHung.duo(int(out.f))[0])), 26, UI.GOLD, UI.bold))
+		var me: Array = out.get("mate_exp", [0, 0])
+		if int(me[0]) > 0:
+			var mt := L.f("%s cùng nhận %d kinh nghiệm", [out.mate, int(me[0])])
+			if int(me[1]) > 0:
+				mt += "  ·  " + L.t("thăng cấp!")
+			body.add_child(UI.label(mt, 20, Color(0.6, 1.0, 0.6), UI.bold))
+		if out.get("unpaid", false):
+			body.add_child(UI.label("Hôm nay đã hết lượt đấu lại có thưởng.", 19, Color(1, 0.75, 0.55)))
 	elif out.mode == "arena":
 		body.add_child(UI.label(L.f("Lôi Đài — liên thắng %d trận", int(out.streak)), 26, UI.GOLD, UI.bold))
 	elif out.mode == "kyngo":
@@ -206,7 +216,12 @@ func _ready() -> void:
 			Game.sfx("levelup")
 	if out.has("unlock"):
 		body.add_child(UI.label(L.f("Mở khóa vùng mới: %s", out.unlock), 22, UI.GOLD, UI.bold))
-	if not out.won and out.mode == "stage":
+	if int(out.get("grit", 0)) > 0:
+		body.add_child(UI.label(L.f("Quyết Chí: lần tới đấu trận này, sinh lực, công và nội công +%d%%", Journey.grit_pct(int(out.grit))), 21, Color(1.0, 0.75, 0.35), UI.bold))
+	var coached := _coach_panel(h)
+	if coached:
+		body.add_child(coached)
+	elif not out.won and out.mode == "stage":
 		var tip_txt := "Mẹo: cộng điểm tiềm năng, nâng võ công, cường hóa trang bị hoặc lên Lôi Đài rèn luyện thêm."
 		if int(out.r) == 0 and not out.get("nm", false):
 			tip_txt = ["Mẹo: thấy đối thủ vung đòn thì kéo cần về phía SAU để đỡ, rồi phản công ngay.",
@@ -251,6 +266,12 @@ func _ready() -> void:
 			MapScreen.last_region = int(out.r)
 			Game.goto(MapScreen.new()), 24, 150))
 		row.add_child(UI.button("Về sảnh", func(): Game.goto(HubScreen.new()), 24, 170))
+	elif out.mode == "songhung":
+		if out.won:
+			row.add_child(UI.gold_button("Ải kế", func(): Flow.start_songhung(SongHung.best(h) + 1), 24, 170))
+		else:
+			row.add_child(UI.button("Đấu lại", func(): Flow.start_songhung(int(out.f)), 24, 160))
+		row.add_child(UI.button("Về Song Hùng", func(): Game.goto(SongHungScreen.new()), 24, 190))
 	elif out.mode == "tower":
 		if out.won:
 			row.add_child(UI.gold_button("Tầng kế", func(): Flow.start_tower(int(out.f) + 1), 24, 170))
@@ -275,6 +296,47 @@ func _ready() -> void:
 		print("FLOWTEST result: mode=%s won=%s stars=%s rewards=%s level=%d daily=%s" % [out.mode, out.won, out.get("stars", 0), out.get("rewards", {}), int(h.level), h.get("daily", {}).get("prog", {})])
 		print("FLOWTEST 1.5: mp=%s mp_today=%d kn=%s replay=%s books=%s taught=%s" % [out.get("mp", "-"), MonPhai.today(h), h.get("kn", {}), not Replay.last.is_empty(), h.get("books", {}), out.get("taught", "-")])
 		get_tree().create_timer(0.5).timeout.connect(get_tree().quit)
+
+## Sư Phụ Chỉ Điểm: after a loss, why it was lost and two ways forward
+## (get stronger / practise against that sect). null when there is nothing to say.
+func _coach_panel(h: Dictionary) -> Control:
+	var res: Dictionary = out.res
+	if out.won or out.mode == "wboss" or not res.has("coach"):
+		return null
+	if res.get("forfeit", false) and float(res.get("seconds", 0.0)) < 10.0:
+		return null
+	var pw: Array = res.get("pw", [0, 0])
+	var grow := Coach.grow(h)
+	var why := Coach.reasons(res.coach, res)
+	var lines := []
+	if int(pw[1]) > int(pw[0]) * 1.08:
+		lines.append(L.f("Lực chiến kém đối thủ: %s so với %s.", [UI.fmt(int(pw[0])), UI.fmt(int(pw[1]))]) + " " + L.t(str(grow[2])))
+		why = why.slice(0, 1)
+	lines.append_array(why)
+	if lines.is_empty():
+		lines.append(L.t("Chỉ thua sát nút.") + " " + L.t(str(grow[2])))
+	var p := UI.panel(Color(0.1, 0.08, 0.04, 0.9), Color(0.95, 0.75, 0.35))
+	var v := UI.vbox(6)
+	p.add_child(v)
+	v.add_child(UI.label("Sư Phụ Chỉ Điểm", 21, UI.GOLD, UI.bold))
+	for t in lines:
+		var l := UI.label("• " + L.t(str(t)), 18, Color(0.95, 0.91, 0.82))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(l)
+	var row := UI.hbox(10)
+	v.add_child(row)
+	var gid := str(grow[0])
+	var gb := UI.gold_button(str(grow[1]), func(): Coach.go(gid), 19, 0)
+	gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(gb)
+	if not why.is_empty() and out.mode != "songhung":
+		var es := str(res.get("esect", ""))
+		var tb := UI.button(L.f("Tập với %s", Sects.get_sect(es).name), func():
+			Funnel.device("f_coach")
+			Flow.start_training(es, 0.3), 19, 0)
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(tb)
+	return p
 
 func back() -> void:
 	Game.goto(HubScreen.new())

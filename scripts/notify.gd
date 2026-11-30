@@ -70,6 +70,11 @@ static func seconds_to(hour: int, days: int) -> int:
 static func message(h: Dictionary, i: int) -> Dictionary:
 	var name := str(h.get("name", "Hiệp khách"))
 	if i == 0:
+		if Revenge.pending() > 0:
+			return {"title": "Món nợ Tỉ Võ chưa trả", "body": L.f("%d cao thủ đã thắng bóng của %s. Vào Phục Thù, không tốn lượt, thắng thêm nửa số điểm!", [Revenge.pending(), name])}
+		var pn := int(Path7.state(h).n)
+		if Path7.active(h) and pn < Path7.DAYS:
+			return {"title": L.f("Hành Trình ngày %d đã mở", pn + 1), "body": L.f("%s, rương hôm nay có: %s", [name, Path7.box_text(h, pn)])}
 		if WBoss.unlocked(h):
 			var tomorrow := Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) + 86400 + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
 			var b := WBoss.today_boss(tomorrow)

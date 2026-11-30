@@ -55,6 +55,10 @@ static func reached(h: Dictionary) -> Array:
 	if not Insight.learned(h).is_empty(): out.append("f_insight")
 	if not Array(h.get("outfits", [])).is_empty(): out.append("f_outfit")
 	if int(h.get("paid", 0)) > 0: out.append("f_paid")
+	if SongHung.best(h) >= 1: out.append("f_songhung1")
+	if SongHung.best(h) >= 10: out.append("f_songhung10")
+	for b in Dictionary(h.get("path7", {})).get("box", []):
+		out.append("f_p7_%d" % (int(b) + 1))
 	var days := days_since(float(h.get("created", 0)))
 	for d in DAYS:
 		if days >= d:

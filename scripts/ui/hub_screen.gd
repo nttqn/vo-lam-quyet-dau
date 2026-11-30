@@ -15,12 +15,14 @@ func _ready() -> void:
 	shade(false, 0.55, 0.85)
 	shade(true, 0.3, 0.55)
 	enable_turn(DOCK_H)
-	if KyNgo.daily(h):   # the day's stranger turns up on the Hành Tẩu map
+	var fresh := KyNgo.daily(h)   # the day's stranger turns up on the Hành Tẩu map
+	if Path7.tick(h) or fresh:
 		Game.save()
 	_header(h, s)
 	_right(h)
 	_left(h)
 	_dock(h, s)
+	_revenge_check()
 	Ban.check()   # khóa tài khoản: throttled read of ban/{uid}
 	Iap.deliver_queue.call_deferred()
 	_new_titles.call_deferred(h)
@@ -135,12 +137,15 @@ func _right(h: Dictionary) -> void:
 		["Tỉ Võ", L.f("%s điểm", UI.fmt(dl.score)), "duel", Color(0.72, 0.14, 0.12), func(): Game.goto(DuelScreen.new())],
 		["Tháp Thí Luyện", L.f("Tầng %d", tb) if tb > 0 else "Chưa leo", "tower", Color(0.38, 0.22, 0.62), func(): Game.goto(TowerScreen.new())],
 		["Lôi Đài", L.f("Kỷ lục %d trận", int(h.arena_best)), "arena", Color(0.8, 0.36, 0.1), func(): Flow.start_arena(0)],
-		["Luyện Công", "Tập chiêu", "train", Color(0.1, 0.48, 0.45), func(): Flow.start_training()],
+		["Song Hùng", (L.f("Ải %d", SongHung.best(h) + 1)) if SongHung.unlocked(h) else L.f("Cấp %d mở", SongHung.MIN_LEVEL), "songhung", Color(0.1, 0.48, 0.45), func(): Game.goto(SongHungScreen.new())],
 	]
 	for m in modes:
 		var t := _tile(m[0], m[1], m[2], m[3], m[4], 112, 20)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(t)
+		if m[2] == "duel":
+			_duel_tile = t
+			_show_revenge()
 	# Phó Bản (forge materials) + Boss Thế Giới, with today's entries
 	var row2 := UI.hbox(12)
 	right.add_child(row2)
@@ -180,6 +185,13 @@ func _left(h: Dictionary) -> void:
 				Game.goto(MapScreen.new()), 78, 18)
 		col.add_child(kb)
 		_glow(kb)
+	if Path7.active(h):
+		var pn := Path7.pending(h)
+		var pt := _tile("Hành Trình 7 Ngày", L.f("%d phần thưởng đang chờ!", pn) if pn > 0 else L.f("Ngày %d/%d", [int(Path7.state(h).n), Path7.DAYS]), "path7",
+			Color(0.6, 0.42, 0.1), func(): Game.goto(Path7Screen.new()), 78, 18)
+		col.add_child(pt)
+		if pn > 0:
+			_glow(pt)
 	var mp := MonPhai.ensure(h)
 	var msub := L.f("Cấp %d mở", 5)
 	if MonPhai.unlocked(h):
@@ -188,12 +200,31 @@ func _left(h: Dictionary) -> void:
 	col.add_child(mt)
 	if MonPhai.claimable(h):
 		_glow(mt)
+	var small := UI.hbox(8)
+	col.add_child(small)
+	var tr := UI.button("Luyện Công", func(): Flow.start_training(), 17, 0)
+	tr.custom_minimum_size = Vector2(0, 40)
+	small.add_child(tr)
 	var n := Replay.count()
 	if n > 0:
 		var rb := UI.button(L.f("▶ Trận Đã Lưu (%d)", n), func(): Game.goto(ReplayScreen.new()), 17, 0)
 		rb.custom_minimum_size = Vector2(0, 40)
-		rb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		col.add_child(rb)
+		small.add_child(rb)
+
+## Phục Thù: the Tỉ Võ tile tells when somebody beat our shadow.
+var _duel_tile: Button
+
+func _revenge_check() -> void:
+	await Revenge.check()
+	if is_inside_tree():
+		_show_revenge()
+
+func _show_revenge() -> void:
+	if Revenge.pending() <= 0 or not is_instance_valid(_duel_tile) or _duel_tile.has_meta("rev"):
+		return
+	_duel_tile.set_meta("rev", true)
+	(_duel_tile.get_meta("sub") as Label).text = L.f("Phục thù (%d)!", Revenge.pending())
+	_glow(_duel_tile)
 
 func _next_stage(h: Dictionary) -> Array:
 	for r in Journey.REGIONS.size():
@@ -258,6 +289,7 @@ func _tile(title: String, sub: String, ic: String, col: Color, cb: Callable, hgt
 	var sl := UI.label(sub, 18 if hgt > 120 else 16, UI.GOLD.lightened(0.2), UI.med)
 	sl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	tv.add_child(sl)
+	b.set_meta("sub", sl)
 	if hgt > 120:
 		var chev := UI.label("›", 56, UI.GOLD, UI.title)
 		chev.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -35,6 +35,15 @@ var winner := -1            # match winner
 var round_winner := -1
 var frame := 0
 var _pid := 0
+## Song Hùng: a fighter waiting behind each side (null = none). "t" swaps them;
+## the one resting regains its red health; a fallen fighter is replaced.
+const TAG_CD := 300              # frames between swaps
+const SWAP_FRAMES := 80          # from a fall to the partner stepping in
+const RED_RATE := 0.015          # hp_max share of red health regained per second on the bench
+var bench: Array = [null, null]
+var tag_cd := [0, 0]
+var _swap_t := [0, 0]            # a fallen fighter's countdown
+var _tag_buf := [0, 0]
 var _kimchung := [false, false]   # Kim Chung Tráo shown this round
 
 func _init(a: Fighter, b: Fighter, seed_ := 0) -> void:
@@ -53,6 +62,84 @@ func _reset_positions() -> void:
 	f[1].reset_round(1.8, -1)
 	projs.clear()
 	timer = round_frames
+
+# ------------------------------------------------------------- Song Hùng
+func set_bench(i: int, b: Fighter) -> void:
+	b.idx = i
+	b.track_red = true
+	f[i].track_red = true
+	b.reset_round(f[i].x, f[i].facing)
+	bench[i] = b
+
+func bench_alive(i: int) -> bool:
+	return bench[i] != null and not bench[i].dead
+
+## Side i could swap right now: standing free, or mid-move right after it connected.
+func can_tag(i: int) -> bool:
+	if not bench_alive(i) or tag_cd[i] > 0 or f[i].dead or f[1 - i].dead or phase != FIGHT:
+		return false
+	var a := f[i]
+	if a.is_free() and a.grounded():
+		return true
+	return a.state == Fighter.ATTACK and a.connected and a.y <= 0.05 and a.sf >= int(a.move.st) + 1 and not a.move.get("ult", false)
+
+func _team_step(ins: Array) -> void:
+	for i in 2:
+		var b: Fighter = bench[i]
+		if b == null:
+			continue
+		if tag_cd[i] > 0:
+			tag_cd[i] -= 1
+		if not b.dead:
+			var amt := minf(b.red, b.st.hp_max * RED_RATE / 60.0)
+			b.hp = minf(b.st.hp_max, b.hp + amt)
+			b.red -= amt
+			for k in b.cds.keys():
+				b.cds[k] = int(b.cds[k]) - 1
+		if _swap_t[i] > 0:
+			_swap_t[i] -= 1
+			if _swap_t[i] == 0 and not b.dead:
+				_swap(i, true)
+			continue
+		if str(Dictionary(ins[i]).get("btn", "")) == "t":
+			_tag_buf[i] = 14
+		elif _tag_buf[i] > 0:
+			_tag_buf[i] -= 1
+		if _tag_buf[i] > 0 and can_tag(i):
+			_tag_buf[i] = 0
+			_swap(i, false)
+
+func _swap(i: int, ko: bool) -> void:
+	var out := f[i]
+	var inn: Fighter = bench[i]
+	var opp := f[1 - i]
+	var chain: bool = not ko and out.state == Fighter.ATTACK and out.connected
+	if ko:
+		var side := 1.0 if out.x >= opp.x else -1.0
+		if absf(opp.x + side * 3.0) > WALL - 0.4:
+			side = -side
+		inn.x = opp.x + side * 3.0
+	else:
+		inn.x = out.x
+	inn.enter(opp.x, 45 if ko else 16)
+	out.leave()
+	f[i] = inn
+	bench[i] = out
+	tag_cd[i] = TAG_CD
+	_tag_buf[i] = 0
+	_kimchung[i] = false
+	emit({"t": "tag", "i": i, "ko": ko, "chain": chain, "x": inn.x})
+	if chain and inn.moves.has("fk"):
+		inn._start_move("fk", inn.moves["fk"], self)   # Hợp Kích: the newcomer keeps the combo going
+
+## Health left of side i, partner included, 0..1.
+func team_ratio(i: int) -> float:
+	var hp: float = f[i].hp
+	var mx: float = f[i].st.hp_max
+	if bench[i] != null:
+		hp += bench[i].hp
+		mx += bench[i].st.hp_max
+	return hp / mx
 
 ## Advance one tick with both inputs.
 func tick(in0: Dictionary, in1: Dictionary) -> void:
@@ -73,6 +160,7 @@ func tick(in0: Dictionary, in1: Dictionary) -> void:
 				freeze -= 1
 				return
 			timer -= 1
+			_team_step([in0, in1])
 			_physics(in0, in1)
 			_check_round_end()
 		ROUND_END:
@@ -301,7 +389,8 @@ func resolve(a: Fighter, d: Fighter, m: Dictionary, last := true) -> void:
 	if d.dead:
 		freeze = 18
 	emit({"t": "hit", "i": d.idx, "by": a.idx, "x": d.x - a.facing * 0.1, "y": clampf(d.y + (0.5 if m.h == "low" else 1.25), 0.3, 3.0),
-		"dmg": dmg, "crit": crit, "heavy": heavy, "fx": m.get("fx", "hit"), "move": m.get("name", "?"), "combo": d.combo_taken, "elem": a.sect.get("elem", Color.WHITE), "skill": m.get("skill", false)})
+		"dmg": dmg, "crit": crit, "heavy": heavy, "fx": m.get("fx", "hit"), "move": m.get("name", "?"), "combo": d.combo_taken, "elem": a.sect.get("elem", Color.WHITE), "skill": m.get("skill", false),
+		"h": "over" if m.get("air", false) else str(m.h), "k": kind_of(m)})
 
 func _wall_push(a: Fighter, d: Fighter, m: Dictionary) -> void:
 	if absf(d.x) >= WALL - 0.05 and not m.get("air", false):
@@ -385,15 +474,25 @@ func _check_round_end() -> void:
 	var a := f[0]
 	var b := f[1]
 	var rw := -1
-	if a.dead and b.dead:
+	for i in 2:
+		# Song Hùng: a fall with a partner left only starts the replacement
+		if f[i].dead and bench_alive(i):
+			if _swap_t[i] == 0:
+				_swap_t[i] = SWAP_FRAMES
+				emit({"t": "fall", "i": i})
+			if timer > 0:
+				return
+	var ad := a.dead and not bench_alive(0)
+	var bd := b.dead and not bench_alive(1)
+	if ad and bd:
 		rw = 0 if a.hp >= b.hp else 1
-	elif b.dead:
+	elif bd:
 		rw = 0
-	elif a.dead:
+	elif ad:
 		rw = 1
 	elif timer <= 0:
-		var pa: float = a.hp / a.st.hp_max
-		var pb: float = b.hp / b.st.hp_max
+		var pa: float = team_ratio(0)
+		var pb: float = team_ratio(1)
 		rw = 0 if pa >= pb else 1
 		emit({"t": "timeup"})
 	if rw >= 0:
@@ -404,5 +503,5 @@ func _check_round_end() -> void:
 		var w := f[rw]
 		emit({"t": "ko", "winner": rw, "perfect": w.hp >= w.st.hp_max - 0.5, "timeup": timer <= 0,
 			"final": wins[rw] >= rounds_to_win, "move": f[1 - rw].last_hit})
-		if w.state not in [Fighter.AIRHIT, Fighter.LYING]:
+		if w.state not in [Fighter.AIRHIT, Fighter.LYING] and not w.dead:
 			w.set_state(Fighter.WIN)

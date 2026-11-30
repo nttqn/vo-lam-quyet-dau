@@ -33,6 +33,7 @@ func _snap(o: Fighter) -> Dictionary:
 	return {"x": o.x, "y": o.y, "state": o.state, "sf": o.sf, "move": o.move, "crouch": o.crouching(), "facing": o.facing}
 
 func decide(sim: FightSim) -> Dictionary:
+	me = sim.f[me.idx]   # Song Hùng swaps the fighter under us
 	var o: Fighter = sim.f[1 - me.idx]
 	_hist.append(_snap(o))
 	if _hist.size() > react + 1:
@@ -46,6 +47,20 @@ func decide(sim: FightSim) -> Dictionary:
 	var away := -me.facing
 	if _cool > 0:
 		_cool -= 1
+
+	# ---- Song Hùng: swap when hurt, or to keep a combo going
+	if sim.bench[me.idx] != null and sim.can_tag(me.idx):
+		var mate: Fighter = sim.bench[me.idx]
+		var mine: float = me.hp / me.st.hp_max
+		var his: float = mate.hp / mate.st.hp_max
+		var want := 0.0
+		if mine < 0.45 and his > mine + 0.15 and (dist > 1.8 or me.connected):
+			want = 0.01 + 0.03 * lvl
+		elif me.state == Fighter.ATTACK and me.connected and his > 0.3:
+			want = 0.012 * lvl
+		if want > 0.0 and rng.randf() < want:
+			inp.btn = "t"
+			return inp
 
 	# ---- keep combos going
 	if me.state == Fighter.ATTACK:

@@ -14,7 +14,7 @@ func _ready() -> void:
 			print("lv%d #%d %s | %s" % [int(h.level), i, m.title, m.body])
 	for d in [1, 3, 7]:
 		print("19:00 +%dd in %.1f h" % [d, Notify.seconds_to(19, d) / 3600.0])
-	var gift := Journey.starter_gift(0, 1)
+	var gift := str(Journey.gift(0, 1)[0])
 	print("gift s2: ", gift, " ", Items.item_name(Items.drop(gift, 1, 1), Sects.get_sect("vo_dang").style))
 	# khóa tài khoản: timestamp parsing, expiry, text (settings restored after)
 	var keep = Game.settings.get("ban", null)

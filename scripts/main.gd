@@ -64,6 +64,9 @@ func _ready() -> void:
 		if a == "--wbsim":
 			add_child(load("res://tools/wboss_sim.gd").new())
 			return
+		if a == "--shcheck":
+			add_child(load("res://tools/sh_check.gd").new())
+			return
 		if a == "--notifycheck":
 			add_child(load("res://tools/notify_check.gd").new())
 			return
@@ -151,6 +154,10 @@ func _ready() -> void:
 		elif "--wboss" in args:
 			Hero.add_exp(Game.hero, 4000)
 			Flow.start_wboss()
+		elif _arg(args, "--songhung=") != "":   # --songhung=stage
+			Hero.add_exp(Game.hero, 20000)
+			Game.hero.sh = {"best": int(_arg(args, "--songhung=")) - 1, "day": "", "paid": 0, "partner": "npc:vo_dang"}
+			Flow.start_songhung(int(_arg(args, "--songhung=")))
 		elif "--duel" in args:
 			Flow.start_duel(Duel.bots(Game.hero, 1)[0])
 		elif _arg(args, "--kyngo=") != "":   # --kyngo=cao_nhan|bi_kip|bao_tang|ma_dau
@@ -294,6 +301,22 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 			var hs := HubScreen.new()
 			Game.goto(hs)
 			hs.ui.add_child.call_deferred(SettingsPanel.new())
+		"path7":   # --day=open days
+			Game.hero.path7 = {"n": int(_arg(args, "--day=", "3")), "day": Daily.today(), "got": ["0_0", "0_2"], "box": [], "skills": 9, "wboss": 0}
+			Game.goto(Path7Screen.new())
+		"songhung": Game.goto(SongHungScreen.new(int(_arg(args, "--f=", "1"))))
+		"lost":    # Sư Phụ Chỉ Điểm + Quyết Chí
+			Game.hero.free_pts = int(_arg(args, "--pts=", "8"))
+			Game.hero.grit = {"id": "1_3", "n": 2}
+			Game.goto(ResultScreen.new({"mode": "stage", "r": 1, "s": 3, "won": false, "grit": 2, "levels": 0,
+				"rewards": {"exp": 33, "gold": 0, "jade": 0},
+				"res": {"max_combo": 2, "seconds": 61, "skills": 1, "esect": "duong_mon", "pw": [520, 690],
+					"coach": {"hits": 19, "dmg": 900.0, "blocked": 2, "low": 5, "over": 1, "throw": 0, "proj": 7, "low_d": 200.0, "over_d": 40.0, "throw_d": 0.0, "proj_d": 420.0, "seals": 1, "timeup": false}}}))
+		"revenge":
+			Revenge._uid = Cloud.uid
+			Revenge._at = Time.get_ticks_msec() / 1000.0 + 1e6
+			Revenge.rows = [{"_id": "abc_def", "name": "Tiêu Dao Khách", "sect": "cai_bang", "level": 22, "power": 1240, "score": 1080, "at": 1}]
+			Game.goto(DuelScreen.new())
 		"map", "mapnm":
 			# --screen=mapnm: Ác Mộng tab with a lvl-45 hero who cleared the story
 			if screen == "mapnm":
@@ -640,7 +663,7 @@ func _replay_test(i: int, bad: int) -> void:
 		return
 	var h := Game.hero
 	var cfg: Dictionary
-	match (i % 6) if not "--only3" in args else 3:
+	match (i % 7) if not "--only3" in args else 3:
 		0: cfg = {"p": Hero.side(h), "e": Duel.side(Duel.bots(h, 1)[0]), "theme": "temple", "rounds": 2, "seed": randi(), "mode": "duel"}
 		1:
 			var f := 9 + 3 * (i / 6)   # floors with rules (no_skill / time / regen ...)
@@ -651,6 +674,9 @@ func _replay_test(i: int, bad: int) -> void:
 			var kc := KyNgo.spawn(h, ["cao_nhan", "bi_kip", "bao_tang", "ma_dau"][(i / 6) % 4])
 			cfg = {"p": Hero.side(h), "e": KyNgo.side(h, kc), "theme": "bamboo", "rounds": 1, "seed": randi(), "rule": KyNgo.rule(str(kc.kind)), "mode": "kyngo"}
 		5: cfg = {"p": Hero.side(h), "e": Journey.stage_side(3, 5), "theme": "snow", "rounds": 2, "seed": randi(), "mode": "stage"}
+		6:
+			var fo := SongHung.foes(20)
+			cfg = {"p": Hero.side(h), "p2": SongHung._hire(h, "duong_mon"), "e": fo[0], "e2": fo[1], "theme": "peak", "rounds": 1, "time": 120, "seed": randi(), "mode": "songhung"}
 	var fs := FightScene.new(cfg)
 	fs.finished.connect(func(res: Dictionary):
 		var rp: Dictionary = Replay.last
@@ -775,6 +801,56 @@ func _mp_ky_checks() -> void:
 	var before := Insight.points(h, k)
 	Insight.grant(h, k, KyNgo.INSIGHT)
 	if Insight.points(h, k) != before + KyNgo.INSIGHT: fails.append("insight grant")
+	# 1.6.0: Hành Trình 7 Ngày, Quyết Chí, Phục Thù, Song Hùng partner
+	var q := Hero.create("Kiểm Thử", "vo_dang")
+	if Path7.tick(q): fails.append("path7 opens below its level")
+	Hero.add_exp(q, 4000)
+	if not Path7.tick(q) or Path7.tick(q) or int(q.path7.n) != 1: fails.append("path7 day 1")
+	q.path7.day = "2000-01-01"
+	if not Path7.tick(q) or int(q.path7.n) != 2: fails.append("path7 day 2")
+	q.path7.day = "2099-01-01"
+	if Path7.tick(q) or str(q.path7.day) != Daily.today(): fails.append("path7 future day")
+	for s in 3:
+		q.stars[Journey.stage_id(0, s)] = 2
+	q.pts.luc = 8
+	if not Path7.claim(q, 2, 0).is_empty(): fails.append("path7 closed day claimed")
+	for t in 3:
+		if Path7.claim(q, 0, t).is_empty() or not Path7.claim(q, 0, t).is_empty(): fails.append("path7 claim %d" % t)
+	var j0 := int(q.jade)
+	if Path7.open_box(q, 0) == "" or Path7.open_box(q, 0) != "" or int(q.jade) != j0 + 10: fails.append("path7 box")
+	q = JSON.parse_string(JSON.stringify(q))
+	if not Path7.box_open(q, 0) or Path7.open_box(q, 0) != "": fails.append("path7 box after reload")
+	q.path7.n = 7
+	q.path7.got += ["6_0", "6_1", "6_2"]
+	var bt := Path7.open_box(q, 6)
+	if bt == "" or not "ThaiCuc" in q.get("outfits", []): fails.append("path7 outfit %s" % bt)
+	q = Hero.migrate(q)
+	for n_ in 7:
+		Journey.grit_lost(q, 1, 3)
+	if Journey.grit(q, 1, 3) != Journey.GRIT_MAX or Journey.grit(q, 1, 4) != 0: fails.append("grit cap")
+	Journey.grit_lost(q, 1, 4)
+	if Journey.grit(q, 1, 4) != 1 or Journey.grit(q, 1, 3) != 0: fails.append("grit moves")
+	for n_ in Revenge.PER_DAY:
+		q.duel = Duel.ensure(q)
+		q.duel.rev = int(q.duel.get("rev", 0)) + 1 if Revenge.left(q) > 0 else 99
+	if Revenge.left(q) != 0: fails.append("revenge cap")
+	q.duel.rev_day = "2000-01-01"
+	if Revenge.left(q) != Revenge.PER_DAY: fails.append("revenge new day")
+	if Revenge.by({"_id": "AbC12_xyz"}) != "AbC12": fails.append("revenge id")
+	if FileAccess.file_exists(Game.SAVE_PATH % 5):
+		print("REPLAYTEST checks: slot 5 in use, partner check skipped")
+	else:
+		var alt := Hero.create("Phụ", "cai_bang")
+		Game.write_slot(5, alt)
+		q.sh = {"best": 0, "day": "", "paid": 0, "partner": "slot:5"}
+		var gp := SongHung.grant_partner(q, 100000)
+		var back := Hero.migrate(Game.slot_info(5))
+		if int(gp[1]) != 1 or int(back.level) != 2 or int(back.free_pts) != Build.POINTS_PER_LEVEL: fails.append("partner exp %s lv%d" % [gp, int(back.level)])
+		alt.level = 30   # no stars: a higher level could not be backed up
+		Game.write_slot(5, alt)
+		if int(SongHung.grant_partner(q, 1000)[0]) != 0: fails.append("partner level cap")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.SAVE_PATH % 5))
+		if SongHung.partner_id(q) == "slot:5": fails.append("deleted partner kept")
 	print("REPLAYTEST checks: %s" % ("ok" if fails.is_empty() else ", ".join(fails)))
 
 ## Value of a "--key=value" test flag (or `default`).

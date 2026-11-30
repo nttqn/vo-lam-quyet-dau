@@ -177,13 +177,53 @@ static func stage_ai(r: int, s: int) -> float:
 		# tutorial region: slow, rarely blocks; ramps toward the region-2 level
 		# (1.3.0: a touch softer, the funnel lost half the players by the 3rd duel)
 		return 0.08 + s * 0.03 + (0.04 if s == 5 else 0.0)
+	if r <= 3:
+		# 1.6.0: regions 2-4 used to jump from 0.27 (first boss) to 0.33-0.53, and
+		# 58% of the players who reached region 2 never saw its end
+		return [0.0, 0.18, 0.26, 0.34][r] + s * 0.02 + (0.04 if s == 5 else 0.0)
 	return clampf(0.22 + r * 0.11 + s * 0.025 + (0.08 if s == 5 else 0.0), 0.0, 0.98)
+
+## Foe stats (hp, atk, def, qi) are multiplied by this in the early regions: a
+## hero wearing only story gear has to be able to walk through them (tool:
+## stage_check --wall). From region 5 on the player has met the forge.
+const EASE := [1.0, 0.88, 0.83, 0.80, 0.92]
+const EASE_BOSS := [1.0, 0.92, 0.88, 0.83, 1.0]      # on top, region bosses (they carry extra gear and HP)
+
+static func ease_of(r: int, s: int) -> float:
+	if r < 1 or r >= EASE.size():
+		return 1.0
+	return EASE[r] * (EASE_BOSS[r] if s == 5 else 1.0)
+
+## Quyết Chí: losing the same story duel in a row makes the hero stronger there
+## (+GRIT_STEP hp / atk / qi per loss, up to GRIT_MAX losses) until it is won.
+## h.grit = {id: "r_s", n: losses}. One duel at a time: another one starts over.
+const GRIT_STEP := 0.06
+const GRIT_MAX := 5
+
+static func grit(h: Dictionary, r: int, s: int) -> int:
+	var g = h.get("grit", {})
+	if not g is Dictionary or str(g.get("id", "")) != stage_id(r, s):
+		return 0
+	return clampi(int(g.get("n", 0)), 0, GRIT_MAX)
+
+static func grit_pct(n: int) -> int:
+	return int(round(n * GRIT_STEP * 100.0))
+
+static func grit_lost(h: Dictionary, r: int, s: int) -> void:
+	h.grit = {"id": stage_id(r, s), "n": mini(GRIT_MAX, grit(h, r, s) + 1)}
+
+static func grit_apply(side: Dictionary, n: int) -> void:
+	for k in ["hp_max", "atk", "qi"]:
+		side.stats[k] = float(side.stats[k]) * (1.0 + GRIT_STEP * n)
 
 static func stage_side(r: int, s: int) -> Dictionary:
 	var reg: Dictionary = REGIONS[r]
 	var foe: Array = reg.foes[s]
 	var boss := s == 5
 	var side := Npc.side(foe[2], stage_level(r, s), foe[0], stage_ai(r, s), reg.faction, boss, 1000 + r * 10 + s, foe[1])
+	var ez := ease_of(r, s)
+	for k in ["hp_max", "atk", "def", "qi"]:
+		side.stats[k] = float(side.stats[k]) * ez
 	if boss:
 		side.look["bulk"] = float(side.look.get("bulk", 1.0)) * 1.06
 		side.look["height"] = 1.04
@@ -221,12 +261,17 @@ static func rewards(r: int, s: int, first: bool, stars: int) -> Dictionary:
 		jade += 1
 	return {"exp": exp, "gold": gold, "jade": jade}
 
-## Starter gear: the first clears of duels 2 and 4 in region 0 hand over the
-## slot a new hero lacks (hat, boots), put on at once. "" = no gift.
-static func starter_gift(r: int, s: int) -> String:
-	if r != 0:
-		return ""
-	return {1: "hat", 3: "boots"}.get(s, "")
+## Story gear: some first clears of the first regions hand over a fixed piece
+## (hat and boots in region 1, the rest later), put on at once when it beats the
+## one worn. region -> {stage: [slot, tier, rarity]}
+const GIFTS := {
+	0: {1: ["hat", 1, 1], 3: ["boots", 1, 1]},
+	1: {0: ["jade", 1, 1], 2: ["weapon", 2, 1], 4: ["armor", 2, 1]},
+	2: {1: ["hat", 3, 1], 3: ["boots", 3, 1]},
+}
+
+static func gift(r: int, s: int) -> Array:
+	return Dictionary(GIFTS.get(r, {})).get(s, [])
 
 ## Boss first-clear gear drop
 static func boss_drop(r: int, slot_rng: RandomNumberGenerator) -> Dictionary:

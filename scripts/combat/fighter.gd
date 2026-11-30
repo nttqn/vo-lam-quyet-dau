@@ -75,6 +75,10 @@ var poise_max := 0.0
 var poise := 0.0
 var broken := 0                 # frames left of the Phá Thế stagger window
 const BREAK_FRAMES := 150
+# Song Hùng: part of the damage taken stays as red health, regained while resting
+const RED_SHARE := 0.4
+var track_red := false
+var red := 0.0
 
 func rad() -> float:
 	return RADIUS * size
@@ -113,6 +117,35 @@ func reset_round(px: float, face: int) -> void:
 	seal = [0, 0, 0]
 	last_hit = ""
 	ripost = 0
+
+## Song Hùng: steps in for the partner / steps out (FightSim._swap).
+func enter(opp_x: float, safe: int) -> void:
+	y = 0.0
+	vx = 0.0
+	vy = 0.0
+	facing = 1 if opp_x >= x else -1
+	_rest()
+	inv = safe
+
+func leave() -> void:
+	_rest()
+	if dead:
+		state = KO
+
+func _rest() -> void:
+	set_state(IDLE)
+	stun = 0
+	move = {}
+	connected = false
+	hold_back = false
+	hold_down = false
+	buf_btn = ""
+	buf_t = 0
+	combo_taken = 0
+	juggle = 0
+	poison_t = 0
+	ripost = 0
+	inv = 0
 
 # ------------------------------------------------------------- queries
 func grounded() -> bool:
@@ -515,6 +548,8 @@ func take_hit(att: Fighter, m: Dictionary, dmg: float, sim, crit: bool) -> void:
 			poison_dps *= 0.4   # giants shrug off most poison (long fights)
 	var dir := float(att.facing)
 	hp -= dmg
+	if track_red:
+		red = minf(red + dmg * RED_SHARE, st.hp_max - maxf(0.0, hp))
 	last_hit = str(m.get("name", ""))
 	en = minf(EN_MAX, en + (4.0 + dmg / st.hp_max * 30.0) * en_mult())
 	if hp > 0.0:
@@ -523,6 +558,7 @@ func take_hit(att: Fighter, m: Dictionary, dmg: float, sim, crit: bool) -> void:
 			sim.emit({"t": "seal", "i": idx, "z": z, "by": att.idx})
 	if hp <= 0.0:
 		hp = 0.0
+		red = 0.0
 		dead = true
 		set_state(AIRHIT)
 		vy = 5.5

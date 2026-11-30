@@ -24,6 +24,7 @@ const SHEETS := {
 	"menu_3": ["res://assets_src/menu/menu_3.png", ["chat"], 1, [1], 0],
 	"menu_4": ["res://assets_src/menu/menu_4.png", ["wboss"], 1, [1], 0],
 	"menu_5": ["res://assets_src/menu/menu_5.png", ["monphai", "kyngo"], 2, [2], 0],
+	"menu_6": ["res://assets_src/menu/menu_6.png", ["songhung", "path7"], 2, [2], 0],
 	"nguyen_lieu": ["res://assets_src/items/nguyen_lieu.png", ["mats/iron", "mats/star", "mats/wash", "mats/charm", "dungeon"], 5, [3, 2], 0],
 	"armor": ["res://assets_src/items/armor.png", "res://assets/ui/items/armor_%d.png", 7, [4, 3], 1],
 	"hat": ["res://assets_src/items/hat.png", "res://assets/ui/items/hat_%d.png", 7, [4, 3], 1],

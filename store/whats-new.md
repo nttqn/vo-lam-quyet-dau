@@ -2,6 +2,38 @@
 
 Play: ≤ 500 ký tự mỗi ngôn ngữ. App Store: ô "What's New in This Version" của từng localization.
 
+## 1.6.0 (21)
+
+Cùng một nội dung cho Google Play và App Store.
+
+**vi-VN / Vietnamese**
+• Song Hùng: mang hai nhân vật vào trận, đổi người giữa chừng để Hợp Kích nối combo.
+• Phục Thù: ai thắng bóng của bạn ở Tỉ Võ, bạn đánh lại ngay, không tốn lượt.
+• Hành Trình 7 Ngày: vũ khí bậc Bảo ngày 2, y phục ngày 7.
+• Sư Phụ Chỉ Điểm: thua trận biết ngay vì sao. Quyết Chí: thua thì lần sau mạnh hơn.
+• Vùng 2–4 dễ thở hơn, tặng thêm trang bị.
+
+**en-US / English (U.S.)**
+• Twin Heroes: bring two heroes, swap mid-fight and chain Joint Strikes.
+• Revenge: when someone beats your Duel shadow, strike back with no ticket.
+• 7-Day Journey: a fine weapon on day 2, an outfit on day 7.
+• Master's Advice explains each loss; Resolve makes you stronger on the next try.
+• Regions 2–4 are gentler and hand out more gear.
+
+**zh-TW / Chinese (Traditional)**
+• 雙雄：帶兩名角色上場，戰鬥中換人，以合擊延續連招。
+• 復仇：有人在比武擊敗你的影子，可立即反擊，不耗次數。
+• 七日旅程：第 2 天送寶級武器，第 7 天送服飾。
+• 師父指點：落敗後告訴你原因；決志：下次挑戰更強。
+• 第 2–4 區更易上手，並贈送更多裝備。
+
+**ko-KR / Korean**
+• 쌍웅: 두 캐릭터로 출전해 전투 중 교대하고 합격으로 연속기를 잇습니다.
+• 복수: 비무에서 내 그림자를 이긴 상대에게 횟수 소모 없이 되갚습니다.
+• 7일의 여정: 2일차 보물 등급 무기, 7일차 의상.
+• 사부의 가르침이 패인을 알려 주고, 결의로 다음 도전이 더 강해집니다.
+• 2~4지역이 쉬워지고 장비를 더 줍니다.
+
 ## 1.5.2 (20)
 
 Cùng một nội dung cho Google Play và App Store.

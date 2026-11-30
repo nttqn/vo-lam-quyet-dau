@@ -5,6 +5,7 @@ extends Control
 var sim: FightSim
 var names := ["", ""]
 var levels := [1, 1]
+var mates := ["", ""]       # Song Hùng: the resting partners' names
 var _ghost := [1.0, 1.0]    # delayed damage bar
 var _combo := [0, 0]
 var _combo_t := [0.0, 0.0]
@@ -85,6 +86,23 @@ func _seal_pips(f: Fighter, x0: float, y: float, dir: int) -> void:
 				draw_arc(c, 11.5, -PI * 0.5, -PI * 0.5 + TAU * p, 24, col, 3.5)
 			_text(c + Vector2(0, 5), SEAL_TAGS.get(L.lang, SEAL_TAG)[z], 14, Color(col.r, col.g, col.b, 0.7 + 0.3 * p), null, 1, 3)
 
+## Song Hùng: the resting partner's name and health under the fighter's own.
+func _mate_bar(i: int, x0: float, bw: float, y: float, left: bool) -> void:
+	var b: Fighter = sim.bench[i]
+	var w := bw * 0.45
+	var mx := x0 if left else x0 + bw - w
+	draw_rect(Rect2(mx - 2, y - 2, w + 4, 14), Color(0, 0, 0, 0.6))
+	var r := clampf(b.hp / b.st.hp_max, 0.0, 1.0)
+	var rr := clampf(b.red / b.st.hp_max, 0.0, 1.0 - r)
+	if left:
+		draw_rect(Rect2(mx, y, w * r, 10), Color(0.35, 0.8, 0.4))
+		draw_rect(Rect2(mx + w * r, y, w * rr, 10), Color(0.55, 0.12, 0.1))
+	else:
+		draw_rect(Rect2(mx + w * (1.0 - r), y, w * r, 10), Color(0.35, 0.8, 0.4))
+		draw_rect(Rect2(mx + w * (1.0 - r - rr), y, w * rr, 10), Color(0.55, 0.12, 0.1))
+	var col := UI.PAPER if not b.dead else Color(0.6, 0.55, 0.55)
+	_text(Vector2(mx + w + 10 if left else mx - 10, y + 11), str(mates[i]), 15, col, null, 0 if left else 2, 4)
+
 func _draw() -> void:
 	if sim == null:
 		return
@@ -104,6 +122,9 @@ func _draw() -> void:
 		var gx := x0 if left else x0 + bw * (1.0 - g)
 		var hx := x0 if left else x0 + bw * (1.0 - r)
 		draw_rect(Rect2(gx, top, bw * g, 26), Color(1, 0.9, 0.7, 0.85))
+		if f.red > 0.5:   # red health: regained while resting on the bench
+			var rr: float = clampf(f.red / f.st.hp_max, 0.0, 1.0 - r)
+			draw_rect(Rect2(hx + bw * r if left else hx - bw * rr, top, bw * rr, 26), Color(0.55, 0.12, 0.1, 0.95))
 		var hp_col := Color(0.85, 0.15, 0.1).lerp(Color(0.95, 0.75, 0.15), clampf((r - 0.25) * 2.0, 0.0, 1.0))
 		draw_rect(Rect2(hx, top, bw * r, 26), hp_col)
 		draw_rect(Rect2(hx, top, bw * r, 8), Color(1, 1, 1, 0.22))
@@ -139,6 +160,8 @@ func _draw() -> void:
 		# name + level
 		var nm := L.f("%s  ·  Cấp %d", [names[i], levels[i]])
 		_text(Vector2(x0 if left else x0 + bw, top + 72 + (10.0 if f.poise_max > 0.0 else 0.0)), nm, 20, UI.PAPER, null, 0 if left else 2)
+		if sim.bench[i] != null:
+			_mate_bar(i, x0, bw, top + 84, left)
 		# round pips
 		for k in (sim.rounds_to_win if not dmg_mode else 0):
 			var px := (x0 + bw - 14 - k * 26) if left else (x0 + 14 + k * 26)
@@ -157,7 +180,7 @@ func _draw() -> void:
 			var a2 := clampf(_skill_t[i] * 2.0, 0.0, 1.0)
 			var sx := 40.0 if left else W - 40.0
 			var col: Color = f.sect.elem
-			_text(Vector2(sx, 150), _skill_name[i], 34, Color(col.r, col.g, col.b, a2), UI.title, 0 if left else 2, 7)
+			_text(Vector2(sx, 150 if sim.bench[i] == null else 168), _skill_name[i], 34, Color(col.r, col.g, col.b, a2), UI.title, 0 if left else 2, 7)
 	if ink:
 		_draw_banner()
 		return

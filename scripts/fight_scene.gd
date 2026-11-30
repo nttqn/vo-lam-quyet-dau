@@ -7,6 +7,9 @@ signal finished(result: Dictionary)
 var cfg: Dictionary
 var sim: FightSim
 var views: Array[FighterView] = []
+var _bench_views: Array = [null, null]   # Song Hùng: the partners' puppets (hidden)
+var _sides: Array = []                   # cfg side on stage per fighter, partner swaps it
+var _bench_sides: Array = [null, null]
 var ai: FightAI
 var ai_p: FightAI           # autoplay for tests / demo
 var cam: Camera3D
@@ -32,6 +35,7 @@ var _script := {}             # --inputs=frame:keys;... scripted player input (t
 var _quit_after_shot := false
 var _ui_layer: CanvasLayer
 var _voice_ms := [-10000, -10000]   # last hurt/kiai voice per fighter (Time ticks)
+var coach := Coach.new()      # Sư Phụ Chỉ Điểm: why the fight was lost
 var _insight := {}            # ngộ chiêu points read by the player this fight {key: pts}
 var _ink_rect: ColorRect      # thủy mặc finisher overlay (hidden until the final blow)
 var _ink_mat: ShaderMaterial
@@ -85,6 +89,12 @@ func _ready() -> void:
 	var fe := make_fighter(cfg.e)
 	sim = FightSim.new(fp, fe, cfg.get("seed", 0))
 	sim.rounds_to_win = cfg.get("rounds", 2)
+	_sides = [cfg.p, cfg.e]
+	for i in 2:   # Song Hùng partners
+		var mk: String = ["p2", "e2"][i]
+		if cfg.has(mk):
+			_bench_sides[i] = cfg[mk]
+			sim.set_bench(i, make_fighter(cfg[mk]))
 	if cfg.get("rule", "") == "time":
 		sim.round_frames = 30 * 60
 		sim.timer = sim.round_frames
@@ -111,6 +121,13 @@ func _ready() -> void:
 			al.omni_range = 4.5
 			al.position = Vector3(0, 1.6, 0.9)
 			v.add_child(al)
+	for i in 2:
+		if _bench_sides[i] != null:
+			var bv := FighterView.new(sim.bench[i], _bench_sides[i].look)
+			add_child(bv)
+			_shadow(bv)
+			_bench_views[i] = bv
+			_stage(bv, false)
 	cam = Camera3D.new()
 	cam.fov = 42
 	cam.near = 0.1
@@ -142,9 +159,13 @@ func _ready() -> void:
 	hud.names = [fp.name, fe.name]
 	hud.levels = [cfg.p.level, cfg.e.level]
 	hud.dmg_mode = cfg.get("wboss", false)
+	for i in 2:
+		if _bench_sides[i] != null:
+			hud.mates[i] = str(_bench_sides[i].name)
 	root.add_child(hud)
 	pad = TouchPad.new()
 	pad.fighter = fp
+	pad.sim = sim
 	pad.show_buttons = not cfg.get("autoplay", false) or "--pad" in OS.get_cmdline_user_args()
 	root.add_child(pad)
 	var pb := Button.new()
@@ -232,6 +253,36 @@ func _replay_bar(root: Control) -> void:
 		old.offset_bottom = -90
 		old.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		root.add_child(old)
+
+## Song Hùng: shows a puppet, or hides it and stops its animation work.
+func _stage(v: FighterView, on: bool) -> void:
+	v.visible = on
+	v.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	(v.get_meta("shadow") as Node3D).visible = on
+
+## Song Hùng: the partner has stepped in (sim.f[i] is already the newcomer).
+func _tag(e: Dictionary) -> void:
+	var i := int(e.i)
+	var old: FighterView = views[i]
+	views[i] = _bench_views[i]
+	_bench_views[i] = old
+	var os = _sides[i]
+	_sides[i] = _bench_sides[i]
+	_bench_sides[i] = os
+	_stage(old, false)
+	views[i].enter_stage()
+	_stage(views[i], true)
+	hud.names[i] = sim.f[i].name
+	hud.levels[i] = int(_sides[i].level)
+	hud.mates[i] = sim.bench[i].name
+	if i == 0:
+		pad.fighter = sim.f[0]
+	fx.dust(e.x)
+	fx.ground_ring(e.x, sim.f[i].sect.elem)
+	if e.chain:
+		fx.text(Vector3(e.x, 2.5, 0.3), "Hợp Kích!", Color(1.0, 0.85, 0.35))
+	Game.sfx("swing_body")
+	_voice(i, "kiai")
 
 func _shadow(v: FighterView) -> void:
 	var mi := Arena.blob()
@@ -367,9 +418,13 @@ func _tick_once() -> void:
 
 func _events() -> void:
 	for e in sim.events:
+		coach.event(e)
 		match e.t:
 			"round":
-				hud.banner(L.f("Hiệp %d", e.n), Tower.RULES[cfg.rule][0] if Tower.RULES.has(cfg.get("rule", "")) else "", 1.3)
+				var rsub: String = Tower.RULES[cfg.rule][0] if Tower.RULES.has(cfg.get("rule", "")) else ""
+				if cfg.has("grit"):
+					rsub = L.f("Quyết Chí: sinh lực, công và nội công +%d%%", Journey.grit_pct(int(cfg.grit)))
+				hud.banner(L.f("Hiệp %d", e.n), rsub, 1.3 if not cfg.has("grit") else 1.9)
 				if cfg.get("rule", "") == "low_hp":
 					sim.f[0].hp = sim.f[0].st.hp_max * 0.6
 				if cfg.has("p_hp"):   # Phó Bản: HP carried from the last fight
@@ -414,6 +469,12 @@ func _events() -> void:
 				if e.ult:
 					_zoom_t = 1.0
 					hud.banner(e.name, "Tuyệt Kỹ", 1.0, f.sect.elem)
+			"tag":
+				_tag(e)
+			"fall":
+				_slowmo = 0.5
+				hud.banner("Gục Ngã!", L.f("%s vào thay", sim.bench[e.i].name), 1.4, Color(1, 0.4, 0.3))
+				Game.sfx("ko")
 			"swing":
 				Game.sfx(_swing_sfx(e.i, e.fx), 0.1, 0.8)
 			"buff":
@@ -595,7 +656,7 @@ func _finisher(e: Dictionary) -> void:
 
 # ------------------------------------------------------------- sound choice
 func _look(i: int) -> Dictionary:
-	return cfg.p.look if i == 0 else cfg.e.look
+	return _sides[i].look
 
 func _weapon(i: int) -> String:
 	return str(_look(i).get("weapon", "none"))
@@ -676,11 +737,16 @@ func _finish(won: bool, forfeit := false) -> void:
 	var fp: Fighter = sim.f[0]
 	var res := {
 		"won": won, "forfeit": forfeit, "rounds_won": sim.wins[0], "rounds_lost": sim.wins[1],
-		"hp_left": fp.hp / fp.st.hp_max, "max_combo": fp.max_combo, "seconds": sim.frame / 60.0,
+		"hp_left": sim.team_ratio(0), "max_combo": fp.max_combo, "seconds": sim.frame / 60.0,
 		"perfect": won and sim.wins[1] == 0, "skills": _skills_used, "ults": _ults_used,
 		"insight": _insight, "dmg": fp.stats_dealt,
-		"perf_low": Perf.struggling,
+		"perf_low": Perf.struggling, "coach": coach.d,
+		"pw": [Build.power(cfg.p.stats), Build.power(cfg.e.stats)], "esect": str(cfg.e.sect),
 	}
+	if sim.bench[0] != null:   # Song Hùng: both heroes' work
+		res.max_combo = maxi(int(res.max_combo), sim.bench[0].max_combo)
+		res.dmg = float(res.dmg) + sim.bench[0].stats_dealt
+		res.pw = [Build.power(cfg.p.stats) + Build.power(cfg.p2.stats), Build.power(cfg.e.stats) + Build.power(cfg.e2.stats)]
 	Engine.time_scale = 1.0
 	if Game.settings.has("in_fight"):
 		Game.settings.erase("in_fight")

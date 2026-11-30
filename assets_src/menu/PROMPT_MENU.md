@@ -57,3 +57,12 @@ Dán PHẦN CHUNG rồi thay câu đầu bằng "2 game menu icons side by side 
 2) Chance encounter: an old hermit in plain robes meditating under a twisted pine on a misty cliff, a single leaf split in two in front of him, cool teal and silver.
 ```
 Cắt: `godot --headless --path . --script res://tools/icon_cut.gd -- menu_5` → `assets/ui/menu/monphai.png`, `assets/ui/menu/kyngo.png`. Chưa có ảnh thì sảnh dùng huy hiệu chữ cái.
+
+## Tấm 6 — `menu_6.png` (2 icon cho 1.6.0, canvas 1536x1024)
+Dán PHẦN CHUNG rồi thay câu đầu bằng "2 game menu icons side by side in one row" và thêm:
+```
+2 icons in one row, left to right:
+1) Twin heroes: two martial artists standing back to back, one with a sword and one with a staff, a jade-green swirl of qi circling both, emerald and gold.
+2) Seven-day journey: a winding mountain path marked by seven glowing paper lanterns leading up to a small pagoda with an open treasure chest, warm amber and gold.
+```
+Cắt: `godot --headless --path . --script res://tools/icon_cut.gd -- menu_6` → `assets/ui/menu/songhung.png`, `assets/ui/menu/path7.png`. Chưa có ảnh thì sảnh dùng huy hiệu chữ cái.

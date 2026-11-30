@@ -189,6 +189,9 @@ func _stage_card(r: int, s: int) -> Control:
 		info.add_child(nml)
 		var col := Color(0.6, 1, 0.6) if lvl <= int(h.level) else (Color(1, 0.85, 0.4) if lvl <= int(h.level) + 2 else Color(1, 0.45, 0.4))
 		info.add_child(UI.label(L.f("Võ công %s  ·  Cấp %d", [sect.name, lvl]), 19, col))
+		var gn := Journey.grit(h, r, s) if not nm else 0
+		if gn > 0:
+			info.add_child(UI.label(L.f("Quyết Chí +%d%%", Journey.grit_pct(gn)), 18, Color(1.0, 0.75, 0.35), UI.bold))
 	else:
 		info.add_child(UI.label("??? — " + L.t(lock), 22, Color(0.55, 0.52, 0.5)))
 	var st := UI.label("★".repeat(stars) + "☆".repeat(3 - stars), 30, (NM_COL if nm else UI.GOLD) if stars > 0 else Color(0.5, 0.48, 0.45))

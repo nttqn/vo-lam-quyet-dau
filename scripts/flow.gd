@@ -50,6 +50,10 @@ static func start_stage(r: int, s: int) -> void:
 		"p": Hero.side(h), "e": foe,
 		"theme": Journey.REGIONS[r].theme, "rounds": 2, "seed": randi(), "mode": "stage",
 	}
+	var gn := Journey.grit(h, r, s)
+	if gn > 0:   # Quyết Chí: lost here before
+		Journey.grit_apply(cfg.p, gn)
+		cfg["grit"] = gn
 	if tutorial_due(h, r, s):   # trận nhập môn: one round, lessons, can't be lost
 		cfg["tutorial"] = true
 		cfg.rounds = 1
@@ -159,12 +163,18 @@ static func _stage_done(r: int, s: int, res: Dictionary) -> void:
 		out.mp = _mp(h, MonPhai.PTS.stage)
 		if not (first and s == 5):   # the boss's own story comes first
 			out.kn_new = KyNgo.after_win(h)
-		var gift := Journey.starter_gift(r, s) if first else ""
-		if gift != "":
-			var git := Items.drop(gift, 1, 1)
-			if Dictionary(h.gear.get(gift, {})).is_empty():
-				h.gear[gift] = git
+		if str(Dictionary(h.get("grit", {})).get("id", "")) == Journey.stage_id(r, s):
+			h.erase("grit")
+		var gift: Array = Journey.gift(r, s) if first else []
+		if not gift.is_empty():
+			var gs := str(gift[0])
+			var git := Items.drop(gs, int(gift[1]), int(gift[2]))
+			var old: Dictionary = h.gear.get(gs, {})
+			if old.is_empty() or Items.score(git) > Items.score(old):
+				h.gear[gs] = git
 				out.worn = true
+				if not old.is_empty():
+					h.bag.append(old)
 			else:
 				h.bag.append(git)
 			out.drop = git
@@ -185,6 +195,12 @@ static func _stage_done(r: int, s: int, res: Dictionary) -> void:
 		h.losses = int(h.losses) + 1
 		# consolation: a little experience so the player always progresses
 		# (half a win's worth in region 0, where a loss most often ends the game)
+		# giving up in the first seconds is not a loss to learn from
+		if not res.get("forfeit", false) or float(res.get("seconds", 0.0)) >= 20.0:
+			Journey.grit_lost(h, r, s)
+			out.grit = Journey.grit(h, r, s)
+			if int(out.grit) == 1:
+				Funnel.device("f_grit")
 		var rw2 := {"exp": int(Journey.rewards(r, s, r == 0, 1).exp * (0.5 if r == 0 else 0.25)), "gold": 0, "jade": 0}
 		out.rewards = rw2
 		out.levels = _grant(rw2)
@@ -251,11 +267,13 @@ static func arena_mats(streak: int, hlvl: int) -> Dictionary:
 	return m
 
 # ------------------------------------------------------------- training
-static func start_training() -> void:
+## sect_id / ai: a sparring partner of one sect that fights back (Sư Phụ Chỉ
+## Điểm); without them a wooden dummy of any sect.
+static func start_training(sect_id := "", ai := 0.0) -> void:
 	var h := Game.hero
 	var sects: Array = Sects.IDS.duplicate()
 	sects.shuffle()
-	var e := Npc.side(sects[0], int(h.level), "Mộc Nhân Luyện Công", 0.0, "", false, 77, "Luyện tập")
+	var e := Npc.side(sect_id if sect_id != "" else str(sects[0]), int(h.level), "Mộc Nhân Luyện Công" if ai <= 0.0 else "Sư Huynh Bồi Luyện", ai, "", false, 77, "Luyện tập")
 	e.stats.hp_max *= 3.0
 	var cfg := {"p": Hero.side(h), "e": e, "theme": "temple", "rounds": 99, "training": true, "seed": randi()}
 	_launch(cfg, func(_res: Dictionary):
@@ -366,27 +384,41 @@ static func sweep_dungeon(i: int, diff: int) -> Dictionary:
 	return rw
 
 # ------------------------------------------------------------- duel (Tỉ Võ)
-static func start_duel(doc: Dictionary) -> void:
+## revenge: the Revenge note being answered ({} = an ordinary duel, one ticket).
+static func start_duel(doc: Dictionary, revenge := {}) -> void:
 	var h := Game.hero
 	var d := Duel.ensure(h)
-	if int(d.tickets) <= 0:
-		return
-	d.tickets = int(d.tickets) - 1
+	var rev := not revenge.is_empty()
+	if rev:
+		if Revenge.left(h) <= 0:
+			return
+		Revenge.spend(h, revenge)
+		Funnel.device("f_revenge")
+	else:
+		if int(d.tickets) <= 0:
+			return
+		d.tickets = int(d.tickets) - 1
 	Game.save()
 	var themes := ["temple", "peak", "river", "night", "bamboo"]
 	var cfg := {"p": Hero.side(h), "e": Duel.side(doc), "theme": themes[randi() % themes.size()], "rounds": 2, "seed": randi(), "mode": "duel"}
-	_launch(cfg, func(res: Dictionary): _duel_done(doc, res))
+	_launch(cfg, func(res: Dictionary): _duel_done(doc, res, rev))
 
-static func _duel_done(doc: Dictionary, res: Dictionary) -> void:
+static func _duel_done(doc: Dictionary, res: Dictionary, rev := false) -> void:
 	var h := Game.hero
 	h.fights = int(h.fights) + 1
 	Daily.on_fight(h, "duel", res)
 	var delta := Duel.apply(h, int(doc.get("score", Duel.START)), res.won)
-	var out := {"mode": "duel", "won": res.won, "res": res, "delta": delta, "foe": str(doc.get("name", "?"))}
+	if rev and res.won:
+		var extra := int(ceil(delta * Revenge.BONUS))
+		h.duel.score = int(h.duel.score) + extra
+		delta += extra
+	var out := {"mode": "duel", "won": res.won, "res": res, "delta": delta, "foe": str(doc.get("name", "?")), "rev": rev}
 	var lvl := int(h.level)
 	if res.won:
 		h.wins = int(h.wins) + 1
 		out.rewards = {"exp": 15 + 6 * lvl, "gold": 20 + 8 * lvl, "jade": 0, "mats": {"iron": 2 + lvl / 10}}
+		if rev:
+			out.rewards.jade = Revenge.JADE
 		if randf() < 0.4:
 			out.rewards.mats["wash"] = 1
 	else:
@@ -399,7 +431,57 @@ static func _duel_done(doc: Dictionary, res: Dictionary) -> void:
 		MonPhai.publish(h, Game.slot)
 	# publish the new score (fire and forget)
 	if Cloud.enabled():
-		Duel.publish(h)
+		_duel_publish(h, doc, bool(res.won))
+	Game.goto(ResultScreen.new(out))
+
+## The new score, then (after a win) the note the beaten player can answer:
+## the note is only worth leaving once our own shadow is up to be fought.
+static func _duel_publish(h: Dictionary, doc: Dictionary, won: bool) -> void:
+	await Duel.publish(h)
+	if won:
+		Revenge.report(h, doc)
+
+# ------------------------------------------------------------- Song Hùng
+static func start_songhung(f: int) -> void:
+	var h := Game.hero
+	if not SongHung.unlocked(h) or f > SongHung.best(h) + 1:
+		return
+	var foes := SongHung.foes(f)
+	var themes := ["peak", "river", "bamboo", "night", "snow", "temple", "desert", "demon"]
+	var cfg := {"p": SongHung.trim(Hero.side(h)), "p2": SongHung.trim(SongHung.partner_side(h)),
+		"e": SongHung.trim(foes[0]), "e2": SongHung.trim(foes[1]),
+		"theme": themes[(f - 1) % themes.size()], "rounds": 1, "time": SongHung.ROUND_SECONDS, "seed": randi(), "mode": "songhung"}
+	_launch(cfg, func(res: Dictionary): _songhung_done(f, res))
+
+static func _songhung_done(f: int, res: Dictionary) -> void:
+	var h := Game.hero
+	h.fights = int(h.fights) + 1
+	Daily.on_fight(h, "songhung", res)
+	var out := {"mode": "songhung", "f": f, "won": res.won, "res": res, "rewards": {"exp": 0, "gold": 0, "jade": 0}, "levels": 0}
+	if res.won:
+		h.wins = int(h.wins) + 1
+		var s := SongHung.state(h)
+		var first := f > SongHung.best(h)
+		out.first = first
+		out.mp = _mp(h, MonPhai.PTS.tower_new if first else MonPhai.PTS.tower)
+		if first or SongHung.paid_left(h) > 0:
+			if first:
+				s.best = f
+			else:
+				s.paid = int(s.get("paid", 0)) + 1
+			var rw := SongHung.rewards(f, first)
+			out.rewards = rw
+			out.levels = _grant(rw)
+			out.mate_exp = SongHung.grant_partner(h, int(rw.exp))
+			out.mate = str(SongHung.partner_side(h).name)
+		else:
+			out.unpaid = true
+	else:
+		h.losses = int(h.losses) + 1
+		var rw2 := {"exp": int(SongHung.rewards(f, false).exp * 0.3), "gold": 0, "jade": 0}
+		out.rewards = rw2
+		out.levels = _grant(rw2)
+	Game.save()
 	Game.goto(ResultScreen.new(out))
 
 # ------------------------------------------------------------- Boss Thế Giới

@@ -4,6 +4,7 @@ extends Control
 ## the right. Also merges keyboard input for desktop testing.
 
 var fighter: Fighter
+var sim: FightSim           # Song Hùng: set when the player has a partner (the Đổi button)
 var mx := 0
 var up := false
 var down := false
@@ -39,6 +40,8 @@ func buttons() -> Array:
 		b.append({"id": "s%d" % (i + 1), "c": sk_pos[i], "r": 50.0 if i < 2 else 56.0, "t": "", "col": Color(0.35, 0.2, 0.5), "skill": i})
 	# fixed ultimate slot (Tuyệt Kỹ), above the dodge button
 	b.append({"id": "s4", "c": Vector2(W - 100, H - 452), "r": 58.0, "t": "", "col": Color(0.75, 0.55, 0.1), "skill": 3, "ult": true})
+	if sim != null and sim.bench[0] != null:
+		b.append({"id": "t", "c": Vector2(W - 232, H - 478), "r": 50.0, "t": "Đổi", "col": Color(0.15, 0.5, 0.35), "tag": true})
 	return b
 
 ## Forget every touch: after an interruption the finger-up events never arrive,
@@ -113,7 +116,7 @@ func poll() -> Dictionary:
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT): kmx += 1
 	var kup := Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_SPACE)
 	var kdown := Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
-	for pair in [[KEY_J, "p"], [KEY_K, "k"], [KEY_L, "d"], [KEY_U, "s1"], [KEY_I, "s2"], [KEY_O, "s3"], [KEY_P, "s4"]]:
+	for pair in [[KEY_J, "p"], [KEY_K, "k"], [KEY_L, "d"], [KEY_U, "s1"], [KEY_I, "s2"], [KEY_O, "s3"], [KEY_P, "s4"], [KEY_T, "t"]]:
 		var now := Input.is_physical_key_pressed(pair[0])
 		if now and not _keys_prev.get(pair[0], false):
 			_press(pair[1])
@@ -155,6 +158,12 @@ func _draw() -> void:
 		var ready := true
 		var frac := 0.0
 		var cost_txt := ""
+		if b.has("tag"):
+			ready = sim.bench_alive(0) and sim.tag_cd[0] <= 0
+			if not sim.bench_alive(0):
+				frac = 1.0
+			elif sim.tag_cd[0] > 0:
+				frac = float(sim.tag_cd[0]) / FightSim.TAG_CD
 		if b.has("skill") and fighter:
 			var i: int = b.skill
 			if i >= fighter.skills.size() or fighter.skills[i] == null:
