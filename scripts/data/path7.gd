@@ -161,6 +161,13 @@ static func box_text(h: Dictionary, day: int) -> String:
 		p.append(Mats.text(b.mats))
 	return "  ·  ".join(p)
 
+## The headline of a day's chest (hub tile): the weapon or outfit alone, else all.
+static func prize(h: Dictionary, day: int) -> String:
+	return box_text(h, day).get_slice("  ·  ", 0)
+
+static func weapon_tier(h: Dictionary) -> int:
+	return clampi(1 + int((int(h.level) - 1) / 5.5), 1, 7)
+
 static func _outfit(h: Dictionary) -> Dictionary:
 	for o in Outfits.of(str(h.sect)):
 		if Outfits.available(str(h.sect), str(o.id)) and not Outfits.owned(h, str(o.id)):
@@ -175,8 +182,7 @@ static func open_box(h: Dictionary, day: int) -> String:
 	var b: Dictionary = BOX[day]
 	state(h).box.append(day)
 	if b.has("weapon"):
-		var tier := clampi(1 + int((int(h.level) - 1) / 5.5), 1, 7)
-		h.bag.append(Items.drop("weapon", tier, int(b.weapon)))
+		h.bag.append(Items.drop("weapon", weapon_tier(h), int(b.weapon)))
 	if b.has("outfit"):
 		var o := _outfit(h)
 		if o.is_empty():

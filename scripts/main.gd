@@ -123,7 +123,18 @@ func _ready() -> void:
 				fcfg["wboss"] = true
 			if "--tutorial" in args:   # trận nhập môn overlay (lessons time out after 2.5 s under autoplay)
 				fcfg["tutorial"] = true
+				Game.hero = Hero.create("Thử", ps)
+				fcfg.p = Hero.side(Game.hero)
+				fcfg.p.skills[Hero.ULT_SLOT] = Hero.skill_scaled(Hero.sect(Game.hero).skills[Hero.ULT], 1)
+				fcfg.e = Journey.stage_side(0, 0)
+				fcfg["taunt"] = Journey.taunt(0, 0)
 				fcfg.rounds = 1
+			if _arg(args, "--mood=") != "":
+				fcfg["mood"] = _arg(args, "--mood=")
+			if "--trysk" in args:
+				fcfg["try_sk"] = {"i": 1, "slot": 1, "name": str(p.skills[1].name)}
+				fcfg["p_en"] = 40.0
+				fcfg["taunt"] = Journey.taunt(0, 4)
 			var fs := FightScene.new(fcfg)
 			Game.goto(fs)
 			return
@@ -133,14 +144,24 @@ func _ready() -> void:
 	if "--clocktest" in args:
 		_clock_test()
 		return
+	if "--unlocktest" in args:
+		_unlock_test()
+		return
 	if "--replaytest" in args:
 		_replay_test(0, 0)
 		return
 	if "--flowtest" in args:
 		Game.autoplay = true
 		Game.slot = 2
-		Game.hero = Hero.create("Kiểm Thử", "nga_mi")
+		Game.hero = Hero.create("Kiểm Thử", _arg(args, "--sect=", "nga_mi"))
 		Game.hero.skill_mod = ["doc", "", "", "", "", ""]
+		if "--blk" in args:   # story duel r1s2 of a new hero
+			Game.hero.fights = 1
+			Game.hero.stars["0_0"] = 1
+			Hero.add_exp(Game.hero, 82)
+			print("UNTRIED ", Hero.untried(Game.hero), " lv ", Game.hero.level, " sk ", Game.hero.skill_lv)
+			Flow.start_stage(0, 1)
+			return
 		var tw := -1
 		for a in args:
 			if a.begins_with("--tower="): tw = int(a.substr(8))
@@ -290,7 +311,15 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 			var cs := CreateScreen.new(0)
 			Game.goto(cs)
 			cs._pick.call_deferred(sect if sect != "thieu_lam" else "nga_mi")
+		"newhub":   # --lv=n: a hero made in 1.7.0+ at level n (add --unlockpanel for the panel)
+			Game.hero = Hero.create("Lăng Phong", sect)
+			Game.hero.level = int(_arg(args, "--lv=", "1"))
+			Hero.add_exp(Game.hero, 0)
+			if "--p7done" in args:
+				Game.hero.path7 = {"n": 1, "day": Daily.today(), "got": ["0_0", "0_1", "0_2"], "box": [0], "skills": 9, "wboss": 0}
+			Game.goto(HubScreen.new())
 		"hub":
+			Game.hero.gen = 0
 			if "--notoast" in args:
 				Titles.refresh(Game.hero)   # store shots: no "new title" toast
 			var hub := HubScreen.new()
@@ -641,6 +670,49 @@ func _rank_live_test() -> void:
 	print("LIVE around v=%d up(asc)=%s down=%s above=%d err=%s" % [v, ids.call(up), ids.call(dn), await Cloud.count_above(Ranks.COLLECTION, "power", v), Cloud.last_error])
 	get_tree().quit()
 
+## -- --unlocktest: 1.7.0 skills / step-by-step hub / old saves.
+func _unlock_test() -> void:
+	var ok := true
+	var c := func(what: String, cond: bool):
+		print("UNLOCKTEST %s %s" % ["PASS" if cond else "FAIL", what])
+		return cond
+	var h := Hero.create("Test A", "vo_dang")
+	h = JSON.parse_string(JSON.stringify(h))
+	h = Hero.migrate(h)
+	ok = c.call("new hero keeps gen 17, nothing open", Unlock.stepwise(h) and not Unlock.open(h, "arena") and Unlock.fresh(h).is_empty()) and ok
+	for s in 3:
+		Hero.add_exp(h, int(Journey.rewards(0, s, true, 1).exp))
+	ok = c.call("three wins = 3 skills (lv %d, %s)" % [int(h.level), h.skill_lv], int(h.skill_lv[2]) == 1 and int(h.level) == 4) and ok
+	ok = c.call("newest untried on its button", int(Hero.untried(h).get("i", -1)) == 2 and int(Hero.untried(h).slot) == 2) and ok
+	Hero.tried(h, 2, true)
+	ok = c.call("used once = done", int(Hero.untried(h).get("i", -1)) == 1) and ok
+	for k in 3:
+		Hero.tried(h, 1, false)
+	ok = c.call("ignored three times = done", Hero.untried(h).is_empty()) and ok
+	ok = c.call("dungeon + arena introduced at lv 4", Unlock.fresh(h) == ["dungeon", "arena"]) and ok
+	var iron := Mats.count(h, "iron")
+	Unlock.take(h, "dungeon")
+	Unlock.take(h, "dungeon")
+	ok = c.call("gift once", Mats.count(h, "iron") == iron + 6 and Unlock.fresh(h) == ["arena"]) and ok
+	var old := Hero.create("Test B", "nga_mi")
+	for k in ["gen", "new_sk", "tips", "opened"]:
+		old.erase(k)
+	old.level = 12
+	old.skill_lv = [3, 1, 1, 1, 0, 0]
+	old.equip = [0, 2, 3]
+	old = Hero.migrate(JSON.parse_string(JSON.stringify(old)))
+	ok = c.call("old lv-12 save: everything open, ultimate learned, buttons untouched", not Unlock.stepwise(old) and Unlock.open(old, "wboss") and int(old.skill_lv[5]) == 1 and int(old.skill_lv[4]) == 0 and old.equip == [0, 2, 3]) and ok
+	ok = c.call("old save ultimate on s4", int(Hero.untried(old).get("slot", -1)) == 3) and ok
+	ok = c.call("3 ad tries a day", Journey.grit_ad_left(h) == 3) and ok
+	Journey.grit_lost(h, 0, 3)
+	Journey.grit_ad(h, 0, 3)
+	ok = c.call("ad adds 2 steps", Journey.grit(h, 0, 3) == 3 and Journey.grit_ad_left(h) == 2) and ok
+	for k in 5:
+		Journey.grit_ad(h, 0, 3)
+	ok = c.call("capped", Journey.grit(h, 0, 3) == Journey.GRIT_MAX and Journey.grit_ad_left(h) == 0) and ok
+	print("UNLOCKTEST ", "ALL PASS" if ok else "FAILED")
+	get_tree().quit(0 if ok else 1)
+
 ## -- --replaytest [--n=N]: plays N fights of different kinds with the AI on
 ## both sides, keeps each through Replay.save / load_one (the file format),
 ## plays it back and checks the replay ends on the same frame with the same
@@ -663,7 +735,7 @@ func _replay_test(i: int, bad: int) -> void:
 		return
 	var h := Game.hero
 	var cfg: Dictionary
-	match (i % 7) if not "--only3" in args else 3:
+	match (i % 7) if _arg(args, "--only=") == "" else int(_arg(args, "--only=")):
 		0: cfg = {"p": Hero.side(h), "e": Duel.side(Duel.bots(h, 1)[0]), "theme": "temple", "rounds": 2, "seed": randi(), "mode": "duel"}
 		1:
 			var f := 9 + 3 * (i / 6)   # floors with rules (no_skill / time / regen ...)
@@ -673,7 +745,7 @@ func _replay_test(i: int, bad: int) -> void:
 		4:
 			var kc := KyNgo.spawn(h, ["cao_nhan", "bi_kip", "bao_tang", "ma_dau"][(i / 6) % 4])
 			cfg = {"p": Hero.side(h), "e": KyNgo.side(h, kc), "theme": "bamboo", "rounds": 1, "seed": randi(), "rule": KyNgo.rule(str(kc.kind)), "mode": "kyngo"}
-		5: cfg = {"p": Hero.side(h), "e": Journey.stage_side(3, 5), "theme": "snow", "rounds": 2, "seed": randi(), "mode": "stage"}
+		5: cfg = {"p": Hero.side(h), "e": Journey.stage_side(3, 5), "theme": "snow", "rounds": 2, "seed": randi(), "mode": "stage", "mood": "rain", "taunt": "...", "teach_block": true, "p_en": 60.0, "try_sk": {"i": 1, "slot": 1, "name": "x"}}
 		6:
 			var fo := SongHung.foes(20)
 			cfg = {"p": Hero.side(h), "p2": SongHung._hire(h, "duong_mon"), "e": fo[0], "e2": fo[1], "theme": "peak", "rounds": 1, "time": 120, "seed": randi(), "mode": "songhung"}

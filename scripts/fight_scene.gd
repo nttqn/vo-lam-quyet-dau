@@ -41,6 +41,9 @@ var _ink_rect: ColorRect      # thủy mặc finisher overlay (hidden until the 
 var _ink_mat: ShaderMaterial
 var _pause_btn: Button
 var tut: Tutorial             # trận nhập môn (cfg.tutorial): the first story duel
+var blk: BlockTip             # cfg.teach_block: one of the next duels teaches blocking
+var _try_used := false        # cfg.try_sk: the new skill has been used
+var _bubble: Control          # the foe's taunt (cfg.taunt)
 # first-fight diagnostics for the funnel (1.3.0): load time, frame rate, quits
 var _born_ms := 0
 var _first_frame := false
@@ -104,7 +107,7 @@ func _ready() -> void:
 	ai = FightAI.new(fe, cfg.e.get("ai", 0.5))
 	if cfg.get("autoplay", false) or Game.autoplay:
 		ai_p = FightAI.new(fp, 0.8)
-	arena = Arena.new(cfg.get("theme", "temple"), cfg.get("seed", 1))
+	arena = Arena.new(cfg.get("theme", "temple"), cfg.get("seed", 1), cfg.get("mood", ""))
 	add_child(arena)
 	fx = Fx.new()
 	add_child(fx)
@@ -212,6 +215,9 @@ func _ready() -> void:
 	if cfg.get("tutorial", false):
 		tut = Tutorial.new(self)
 		root.add_child(tut)
+	elif cfg.get("teach_block", false):
+		blk = BlockTip.new(self)
+		root.add_child(blk)
 	_first_fight = not Game.hero.is_empty() and int(Game.hero.get("fights", 0)) == 0 and not cfg.get("autoplay", false)
 	if _first_fight:
 		Funnel.device("f_fs1")
@@ -388,6 +394,8 @@ func _tick_once() -> void:
 		if tut:
 			ein = tut.enemy_input(ein)
 			tut.before_tick()
+		elif blk:
+			ein = blk.enemy_input(ein)
 		if not _script.is_empty():
 			inp = _script.get(_frames, {})
 			ein = {}
@@ -399,6 +407,8 @@ func _tick_once() -> void:
 	sim.tick(inp, ein)
 	if tut:
 		tut.after_tick(inp)
+	elif blk:
+		blk.after_tick()
 	if cfg.get("rule", "") == "regen" and sim.phase == FightSim.FIGHT and not sim.f[1].dead:
 		sim.f[1].hp = minf(sim.f[1].st.hp_max, sim.f[1].hp + sim.f[1].st.hp_max * float(cfg.get("regen", 0.012)) / 60.0)   # cfg.regen: Kỳ Ngộ ma đầu
 	if cfg.get("training", false):
@@ -424,6 +434,8 @@ func _events() -> void:
 				var rsub: String = Tower.RULES[cfg.rule][0] if Tower.RULES.has(cfg.get("rule", "")) else ""
 				if cfg.has("grit"):
 					rsub = L.f("Quyết Chí: sinh lực, công và nội công +%d%%", Journey.grit_pct(int(cfg.grit)))
+				if int(e.n) == 1:
+					_first_round()
 				hud.banner(L.f("Hiệp %d", e.n), rsub, 1.3 if not cfg.has("grit") else 1.9)
 				if cfg.get("rule", "") == "low_hp":
 					sim.f[0].hp = sim.f[0].st.hp_max * 0.6
@@ -462,6 +474,10 @@ func _events() -> void:
 					_skills_used += 1
 					if e.get("ult", false):
 						_ults_used += 1
+					if cfg.has("try_sk") and str(e.name) == str(cfg.try_sk.name):
+						_try_used = true
+						if pad.hint == "s%d" % (int(cfg.try_sk.slot) + 1):
+							pad.hint = ""
 				var f: Fighter = sim.f[e.i]
 				fx.ground_ring(f.x, f.sect.elem)
 				Game.sfx("skill", 0.08, 0.6)
@@ -568,6 +584,39 @@ func _events() -> void:
 				Game.sfx("win" if won else "lose")
 	sim.events.clear()
 
+## The match's first round: energy for a skill just learned (also when the
+## fight is played back), its button lit up, and the foe's taunt.
+func _first_round() -> void:
+	if cfg.has("p_en"):
+		sim.f[0].en = maxf(sim.f[0].en, float(cfg.p_en))
+	if cfg.has("try_sk") and not watching() and not tut:
+		pad.hint = "s%d" % (int(cfg.try_sk.slot) + 1)
+		hud.tip = L.f("Chiêu mới: %s — bấm nút đang sáng!", str(cfg.try_sk.name))
+		hud.tip_t = 6.0
+	if str(cfg.get("taunt", "")) != "":
+		_taunt(str(cfg.taunt))
+
+func _taunt(t: String) -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UI.box(Color(0.95, 0.9, 0.8, 0.95), Color(0.35, 0.22, 0.1), 3, 18, 14))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	p.offset_left = -500
+	p.offset_right = -60
+	p.offset_top = 160
+	var l := UI.label(t, 23, Color(0.16, 0.09, 0.05), UI.bold)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(400, 0)
+	p.add_child(l)
+	hud.get_parent().add_child(p)
+	_bubble = p
+	var tw := p.create_tween()
+	p.modulate.a = 0.0
+	tw.tween_property(p, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(3.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
+
 # ------------------------------------------------------------- finisher
 ## Kết liễu thủy mặc: the match-deciding blow turns the frame into an ink
 ## painting, slows time and writes the technique's name like calligraphy
@@ -577,6 +626,7 @@ func _finisher(e: Dictionary) -> void:
 	_slowmo = 2.3
 	_zoom_t = 2.2
 	hud.ink = true
+	hud.banner("", "", 0.0)
 	pad.visible = false
 	_pause_btn.visible = false
 	_ink_rect.visible = true
@@ -739,7 +789,7 @@ func _finish(won: bool, forfeit := false) -> void:
 		"won": won, "forfeit": forfeit, "rounds_won": sim.wins[0], "rounds_lost": sim.wins[1],
 		"hp_left": sim.team_ratio(0), "max_combo": fp.max_combo, "seconds": sim.frame / 60.0,
 		"perfect": won and sim.wins[1] == 0, "skills": _skills_used, "ults": _ults_used,
-		"insight": _insight, "dmg": fp.stats_dealt,
+		"insight": _insight, "dmg": fp.stats_dealt, "try_used": _try_used,
 		"perf_low": Perf.struggling, "coach": coach.d,
 		"pw": [Build.power(cfg.p.stats), Build.power(cfg.e.stats)], "esect": str(cfg.e.sect),
 	}

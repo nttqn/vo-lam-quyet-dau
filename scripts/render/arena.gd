@@ -20,8 +20,19 @@ const THEMES := {
 	"night": {"sky_top": Color(0.04, 0.05, 0.14), "sky_hor": Color(0.2, 0.22, 0.38), "ground": Color(0.3, 0.3, 0.34), "fog": Color(0.15, 0.17, 0.3), "sun": Color(0.6, 0.7, 1.0), "sun_e": 0.6, "amb": 0.45},
 }
 
-func _init(t := "temple", seed_ := 1) -> void:
+## The same place at another hour or in other weather (1.7.0): overrides on the
+## theme's colours, a tint for the painted backdrop, and rain / embers.
+const MOODS := {
+	"mist": {"sky_top": Color(0.5, 0.57, 0.6), "sky_hor": Color(0.78, 0.8, 0.78), "fog": Color(0.76, 0.79, 0.78), "sun": Color(0.85, 0.92, 0.95), "sun_e": 0.75, "amb": 0.6, "tint": Color(0.8, 0.88, 0.9), "fog_d": 0.012},
+	"dusk": {"sky_top": Color(0.3, 0.24, 0.45), "sky_hor": Color(1.0, 0.6, 0.35), "fog": Color(0.95, 0.6, 0.42), "sun": Color(1.0, 0.74, 0.52), "sun_e": 1.1, "amb": 0.45, "tint": Color(1.0, 0.7, 0.52)},
+	"rain": {"sky_top": Color(0.22, 0.27, 0.34), "sky_hor": Color(0.45, 0.5, 0.55), "fog": Color(0.42, 0.47, 0.52), "sun": Color(0.7, 0.78, 0.88), "sun_e": 0.65, "amb": 0.5, "tint": Color(0.5, 0.56, 0.64), "fog_d": 0.008, "fall": "rain"},
+	"ember": {"sky_top": Color(0.14, 0.05, 0.06), "sky_hor": Color(0.5, 0.2, 0.1), "fog": Color(0.35, 0.14, 0.08), "sun": Color(1.0, 0.6, 0.35), "sun_e": 0.85, "amb": 0.45, "tint": Color(1.0, 0.55, 0.4), "fall": "ember"},
+}
+var mood: Dictionary = {}
+
+func _init(t := "temple", seed_ := 1, p_mood := "") -> void:
 	theme = t
+	mood = MOODS.get(p_mood, {})
 	rng.seed = seed_
 
 func m(col: Color, rough := 0.9) -> StandardMaterial3D:
@@ -65,6 +76,9 @@ func cyl(t: float, b: float, h: float, seg := 8) -> CylinderMesh:
 
 func _ready() -> void:
 	var th: Dictionary = THEMES.get(theme, THEMES["temple"])
+	if not mood.is_empty():
+		th = th.duplicate()
+		th.merge(mood, true)
 	_environment(th)
 	_ground(th)
 	if not Diag.on("no_props"):
@@ -78,6 +92,8 @@ func _ready() -> void:
 			"peak": _peak()
 			"night": _night()
 		_mountains(th)
+		if th.has("fall"):
+			_fall(str(th.fall))
 	# diag: {"arena_remove": ["DirectionalLight3D", ...], "env_set": {"tonemap_mode": 0},
 	#        "light_set": {"light_bake_mode": 0}}
 	var rm: Array = Diag.value("arena_remove", [])
@@ -111,9 +127,9 @@ func _environment(th: Dictionary) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if Diag.on("no_ambient_sky") or flat else Environment.AMBIENT_SOURCE_SKY
 	# a flat colour stands in for the sky: mix top and horizon like the sky light does
-	env.ambient_light_color = (th.sky_top as Color).lerp(th.sky_hor, 0.6) if flat else th.sky_top
+	env.ambient_light_color = (th.sky_top as Color).lerp(th.sky_hor, 0.6).lerp(Color.WHITE, 0.0 if mood.is_empty() else 0.3) if flat else th.sky_top
 	# the sky light is brighter than one flat colour: lift it to match (Siêu nhẹ)
-	env.ambient_light_energy = th.amb * 0.55 * (2.5 if flat else 1.0)
+	env.ambient_light_energy = th.amb * 0.55 * ((2.5 if mood.is_empty() else 4.2) if flat else 1.0)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.78
 	# Glow / adjustment add a post-process pass that leaks ~11 MB/s of driver
@@ -124,7 +140,7 @@ func _environment(th: Dictionary) -> void:
 	env.adjustment_saturation = 1.06
 	env.fog_enabled = not Diag.on("no_fog") and not Gfx.ultra()
 	env.fog_light_color = th.fog
-	env.fog_density = 0.0028
+	env.fog_density = float(th.get("fog_d", 0.0028))
 	env.fog_sky_affect = 0.0
 	env.glow_enabled = post and not Diag.on("no_glow")
 	env.glow_intensity = 0.5
@@ -226,6 +242,7 @@ func _mountains(th: Dictionary) -> void:
 		var bm := StandardMaterial3D.new()
 		bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		bm.albedo_texture = bg
+		bm.albedo_color = th.get("tint", Color.WHITE)
 		bm.disable_fog = true
 		bm.texture_repeat = true
 		bm.uv1_scale = Vector3(2, 1, 1)
@@ -452,6 +469,33 @@ func _snow() -> void:
 	sm.albedo_color = Color(1, 1, 1, 0.9)
 	qm.material = sm
 	p.mesh = qm
+	add_child(p)
+
+## Rain streaks or rising embers over the fighting floor (cheap quads).
+func _fall(kind: String) -> void:
+	var rain := kind == "rain"
+	var p := CPUParticles3D.new()
+	p.amount = maxi(16, int((170 if rain else 46) * minf(1.0, Gfx.particles())))
+	p.lifetime = 0.75 if rain else 4.0
+	p.preprocess = p.lifetime
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(13, 0.5, 5) if rain else Vector3(12, 0.3, 4)
+	p.position = Vector3(0, 8.5, -1.5) if rain else Vector3(0, 0.2, -3)
+	p.direction = Vector3(-0.12, -1, 0) if rain else Vector3(0.2, 1, 0)
+	p.spread = 1.0 if rain else 25.0
+	p.gravity = Vector3.ZERO if rain else Vector3(0.1, 0.25, 0)
+	p.initial_velocity_min = 11.0 if rain else 0.4
+	p.initial_velocity_max = 13.0 if rain else 1.2
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.018, 0.5) if rain else Vector2(0.05, 0.05)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y if rain else BaseMaterial3D.BILLBOARD_ENABLED
+	sm.albedo_color = Color(0.8, 0.88, 1.0, 0.34) if rain else Color(1.0, 0.55, 0.2, 0.9)
+	qm.material = sm
+	p.mesh = qm
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 
 func _desert() -> void:

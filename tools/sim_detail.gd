@@ -54,7 +54,7 @@ func _make(id: String, lvl: int, seed_: int) -> Fighter:
 	for m in s.skills:
 		if m.lvl <= lvl and sk.size() < 3 and not m.get("ult", false):
 			sk.append(m)
-	if lvl >= 20:
+	if lvl >= int(s.skills[5].lvl):
 		sk[2] = s.skills[5]
 	f.setup(s, Build.stats(lvl, Build.auto_points(lvl, s, rng), s), sk)
 	return f

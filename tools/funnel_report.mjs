@@ -47,7 +47,16 @@ const order = (id) => {
 rows.sort((a, b) => order(a[0]) - order(b[0]) || b[1] - a[1] || a[0].localeCompare(b[0]));
 const base = rows.find((r) => r[0] === "f_install")?.[1] || rows.find((r) => r[0] === "f_hero")?.[1] || 1;
 console.log("step".padEnd(22), "players".padStart(8), "  of installs");
-for (const [id, n] of rows) {
+for (const [id, n] of rows.filter((r) => !/^[gt]_/.test(r[0]))) {
   const pct = id.startsWith("f_") ? `${((100 * n) / base).toFixed(1).padStart(6)}%` : "  (events)";
   console.log(id.padEnd(22), String(n).padStart(8), " ", pct);
+}
+
+// heroes made in 1.7.0+ (g_) and the first fight's lessons (t_), apart from the rest
+for (const [pre, of, title] of [["g_", "g_hero", "1.7.0+ heroes"], ["t_", "t_1", "1.7.0+ first fight"]]) {
+  const part = rows.filter((r) => r[0].startsWith(pre));
+  if (!part.length) continue;
+  const b = part.find((r) => r[0] === of)?.[1] || 1;
+  console.log(""); console.log(title);
+  for (const [id, n] of part) console.log(id.padEnd(22), String(n).padStart(8), " ", `${((100 * n) / b).toFixed(1).padStart(6)}%`);
 }

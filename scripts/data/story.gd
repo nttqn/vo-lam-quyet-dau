@@ -14,6 +14,13 @@ const LINES := [
 			["", "Dân làng dưới chân Thiếu Thất kể rằng trại Hắc Phong dạo này cướp bóc dữ dội hơn hẳn, như có kẻ đứng sau tiếp sức."],
 			["@", "Giang hồ hiểm ác, cứ từng bước mà đi."],
 		],
+		"mid": [
+			["boss", "Ba thằng vô dụng! Để một đứa mới xuống núi đánh cho chạy có cờ."],
+			["@", "Ngươi là Lôi Bưu, trại chủ Hắc Phong?"],
+			["boss", "Hôm nay ta còn chuyến hàng phải giao, chưa rảnh lấy mạng ngươi. Có gan thì lên trại tìm ta!"],
+			["", "Lôi Bưu tung một nắm bột mù, nhảy qua tường chùa biến mất. Trên đất còn rơi lại một mảnh bạc hình trăng khuyết."],
+			["@", "Trăng khuyết... Đuổi theo hắn!"],
+		],
 		"boss": [
 			["boss", "Thằng nhãi ranh dám phá trại của ta! Có biết ai chống lưng cho Hắc Phong trại không?"],
 			["@", "Kẻ đứng sau ngươi là ai, đánh xong ngươi sẽ tự nói."],

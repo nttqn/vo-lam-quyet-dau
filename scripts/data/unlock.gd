@@ -1,0 +1,68 @@
+class_name Unlock
+extends RefCounted
+## The hub opens step by step for heroes made in 1.7.0+ (h.gen >= 17): a level-1
+## hero sees the story and the hero screens only; each feature appears at its
+## level. Fight modes are introduced once by UnlockPanel with a small gift and a
+## "try it now". Older heroes have everything.
+## h.opened = ids already introduced.
+
+## id -> [level, name, what it is, gift {gold, jade, mats}]; no gift = it just appears.
+const LIST := {
+	"quest": [2, "Nhiệm Vụ", "", {}],
+	"train": [2, "Luyện Công", "", {}],
+	"gear": [3, "Trang Bị", "", {}],
+	"shop": [3, "Tiệm Binh Khí", "", {}],
+	"rank": [3, "Xếp Hạng", "", {}],
+	"chat": [3, "Thế Giới", "", {}],
+	"dungeon": [3, "Phó Bản", "Ba ải liền, rơi Huyền Thiết để cường hóa trang bị.", {"mats": {"iron": 6}}],
+	"arena": [4, "Lôi Đài", "Thắng liên tiếp càng nhiều, thưởng càng lớn.", {"gold": 300}],
+	"duel": [5, "Tỉ Võ", "So tài với bóng của người chơi khác, leo hạng hàng tuần.", {"jade": 5}],
+	"tower": [5, "Tháp Thí Luyện", "Leo từng tầng, mỗi tầng một luật lạ.", {"mats": {"charm": 1}}],
+	"monphai": [5, "Môn Phái Tranh Hùng", "", {}],
+	"outfit": [6, "Y Phục", "", {}],
+	"songhung": [8, "Song Hùng", "Mang hai nhân vật vào trận, đổi người giữa chừng.", {"mats": {"star": 1}}],
+	"wboss": [10, "Boss Thế Giới", "Cùng cả giang hồ đánh boss mỗi ngày.", {"jade": 5}],
+}
+
+static func stepwise(h: Dictionary) -> bool:
+	return int(h.get("gen", 0)) >= 17
+
+static func level(id: String) -> int:
+	return int(LIST[id][0]) if LIST.has(id) else 1
+
+static func open(h: Dictionary, id: String) -> bool:
+	return not stepwise(h) or int(h.level) >= level(id)
+
+## Open fight modes the hero has not been shown yet.
+static func fresh(h: Dictionary) -> Array:
+	if not stepwise(h):
+		return []
+	return LIST.keys().filter(func(id): return int(h.level) >= level(id) and not Dictionary(LIST[id][3]).is_empty() and not id in h.get("opened", []))
+
+## What introducing a feature gives, as text.
+static func gift_text(id: String) -> String:
+	return Checkin.text(LIST[id][3])
+
+## Marks a feature as introduced and gives its gift.
+static func take(h: Dictionary, id: String) -> void:
+	if not (h.get("opened") is Array):
+		h.opened = []
+	if id in h.opened:
+		return
+	h.opened.append(id)
+	var g: Dictionary = LIST[id][3]
+	h.gold = int(h.gold) + int(g.get("gold", 0))
+	h.jade = int(h.jade) + int(g.get("jade", 0))
+	Mats.give(h, g.get("mats", {}))
+
+## The next level that opens something: [level, [names]] or [].
+static func next(h: Dictionary) -> Array:
+	if not stepwise(h):
+		return []
+	var lv := 999
+	for id in LIST:
+		if level(id) > int(h.level):
+			lv = mini(lv, level(id))
+	if lv == 999:
+		return []
+	return [lv, LIST.keys().filter(func(id): return level(id) == lv).map(func(id): return LIST[id][1])]

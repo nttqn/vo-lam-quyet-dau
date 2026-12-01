@@ -7,6 +7,7 @@ const MAX_LEVEL := 80
 const OLD_CAP := 60         # the cap before 1.2.3; exp banked there carries over, up to BANK_LEVELS
 const BANK_LEVELS := 5
 const SKILL_MAX := 5
+const GEN := 17             # heroes made in 1.7.0+ get the step-by-step hub (Unlock) and the g_ funnel
 
 static func create(name: String, sect_id: String) -> Dictionary:
 	var h := {
@@ -16,6 +17,7 @@ static func create(name: String, sect_id: String) -> Dictionary:
 		"skill_lv": [1, 0, 0, 0, 0, 0], "equip": [0, -1, -1],
 		"gear": {}, "bag": [], "mats": {}, "insight": {}, "foreign": {},
 		"stars": {}, "nstars": {}, "region": 0,
+		"gen": GEN, "new_sk": [], "tips": {}, "opened": [],
 		"arena_best": 0, "wins": 0, "losses": 0, "fights": 0,
 		"color": 0, "rename_at": 0, "created": GameClock.now(),
 		"appearance": Appearance.default_for(sect_id, sect_id == "nga_mi"),
@@ -50,6 +52,8 @@ static func name_problem(h: Dictionary, n: String) -> String:
 	return ""
 
 static func migrate(d: Dictionary) -> Dictionary:
+	if not d.has("gen"):
+		d["gen"] = 0   # made before 1.7.0
 	var base := create(d.get("name", "Vô Danh"), d.get("sect", "vo_dang"))
 	for k in base:
 		if not d.has(k):
@@ -69,9 +73,14 @@ static func migrate(d: Dictionary) -> Dictionary:
 		d.equip[i] = int(d.equip[i])
 		if d.equip[i] == ULT:
 			d.equip[i] = -1   # the ultimate has its own slot now
+	if not (d.new_sk is Array): d.new_sk = []
+	if not (d.tips is Dictionary): d.tips = {}
+	if not (d.opened is Array): d.opened = []
+	d.new_sk = Array(d.new_sk).map(func(x): return int(x))
 	_fill_slots(d)
 	sanitize(d)
 	carry_bank(d)
+	_unlock_skills(d)   # 1.7.0 opens skills earlier: catch up at once
 	# bonus lines for gear made before the forge update
 	for slot in d.gear:
 		if d.gear[slot] is Dictionary:
@@ -125,6 +134,7 @@ static func carry_bank(d: Dictionary) -> void:
 ## Slot index of the ultimate (always the sect's 6th skill). It is never put in
 ## the 3 normal slots: once learned it sits in the fixed "Tuyệt Kỹ" slot (s4).
 const ULT := 5
+const ULT_SLOT := 3         # its button (s4)
 
 ## Put learned, unequipped normal skills into empty slots (not the foreign one).
 static func _fill_slots(h: Dictionary) -> void:
@@ -163,8 +173,38 @@ static func _unlock_skills(h: Dictionary) -> void:
 	for i in s.skills.size():
 		if int(h.skill_lv[i]) == 0 and int(h.level) >= int(s.skills[i].lvl):
 			h.skill_lv[i] = 1
+			if h.get("new_sk") is Array and not i in h.new_sk:
+				h.new_sk.append(i)
 	# auto-equip new normal skills into empty slots (the ultimate has its own)
 	_fill_slots(h)
+
+## The button (0-2 normal, 3 ultimate) a learned skill sits on, or -1.
+static func slot_of(h: Dictionary, i: int) -> int:
+	if i == ULT:
+		return 3 if int(h.skill_lv[ULT]) > 0 else -1
+	for k in 3:
+		if int(h.equip[k]) == i and k != Insight.foreign_slot(h):
+			return k
+	return -1
+
+## Newest skill not tried yet that is on a button: {"i", "slot"} or {}.
+static func untried(h: Dictionary) -> Dictionary:
+	var ns: Array = h.get("new_sk", [])
+	for k in range(ns.size() - 1, -1, -1):
+		var sl := slot_of(h, int(ns[k]))
+		if sl >= 0:
+			return {"i": int(ns[k]), "slot": sl}
+	return {}
+
+## After a story duel that pointed at a new skill: done with it once used (or
+## after three duels that ignored it).
+static func tried(h: Dictionary, i: int, used: bool) -> void:
+	var t: Dictionary = h.tips
+	var k := "sk%d" % i
+	t[k] = int(t.get(k, 0)) + 1
+	if used or int(t[k]) >= 3:
+		h.new_sk.erase(i)
+		t.erase(k)
 
 static func stats(h: Dictionary) -> Dictionary:
 	return Build.stats(int(h.level), h.pts, sect(h), Items.total(h.gear))

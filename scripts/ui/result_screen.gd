@@ -214,10 +214,25 @@ func _ready() -> void:
 		body.add_child(lv)
 		if not _again:
 			Game.sfx("levelup")
+	for i in rw.get("learn", []):
+		body.add_child(_learn_row(h, int(i)))
+	if res.get("ult_trial", false) and int(h.skill_lv[Hero.ULT]) == 0:
+		var um: Dictionary = s.skills[Hero.ULT]
+		body.add_child(UI.label(L.f("Bạn vừa tung tuyệt kỹ %s. Đạt cấp %d sẽ chính thức học được!", [um.name, int(um.lvl)]), 21, Color(1.0, 0.8, 0.35), UI.bold))
 	if out.has("unlock"):
 		body.add_child(UI.label(L.f("Mở khóa vùng mới: %s", out.unlock), 22, UI.GOLD, UI.bold))
 	if int(out.get("grit", 0)) > 0:
 		body.add_child(UI.label(L.f("Quyết Chí: lần tới đấu trận này, sinh lực, công và nội công +%d%%", Journey.grit_pct(int(out.grit))), 21, Color(1.0, 0.75, 0.35), UI.bold))
+	if out.mode == "stage" and not out.won and not out.get("nm", false) and int(out.get("grit", 0)) > 0 and int(out.grit) < Journey.GRIT_MAX and Journey.grit_ad_left(h) > 0:
+		var gp := mini(Journey.GRIT_MAX, int(out.grit) + Journey.GRIT_AD)
+		var gb := UI.gold_button(L.f("▶ Xem quảng cáo: Quyết Chí +%d%%, đấu lại ngay", Journey.grit_pct(gp)), func(): pass, 19)
+		gb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		gb.disabled = not Ads.is_ready()
+		gb.pressed.connect(_grit_ad)
+		Ads.ready_changed.connect(func():
+			if is_instance_valid(gb):
+				gb.disabled = not Ads.is_ready())
+		body.add_child(gb)
 	var coached := _coach_panel(h)
 	if coached:
 		body.add_child(coached)
@@ -294,6 +309,7 @@ func _ready() -> void:
 		_perf_prompts()
 	if Game.autoplay:
 		print("FLOWTEST result: mode=%s won=%s stars=%s rewards=%s level=%d daily=%s" % [out.mode, out.won, out.get("stars", 0), out.get("rewards", {}), int(h.level), h.get("daily", {}).get("prog", {})])
+		print("FLOWTEST 1.7: ults=%s trial=%s tried=%s secs=%s new_sk=%s" % [out.res.get("ults", 0), out.res.get("ult_trial", "-"), out.res.get("try_used", "-"), out.res.get("seconds", 0), h.new_sk])
 		print("FLOWTEST 1.5: mp=%s mp_today=%d kn=%s replay=%s books=%s taught=%s" % [out.get("mp", "-"), MonPhai.today(h), h.get("kn", {}), not Replay.last.is_empty(), h.get("books", {}), out.get("taught", "-")])
 		get_tree().create_timer(0.5).timeout.connect(get_tree().quit)
 
@@ -402,6 +418,33 @@ func _save_replay(b: Button) -> void:
 		toast(L.f("Đã lưu — xem ở «Trận Đã Lưu» ngoài sảnh (%d/%d)", [Replay.count(), Replay.KEEP]), Color(0.6, 1, 0.7))
 	else:
 		toast(L.f("Kho đã đủ %d trận — xóa bớt ở «Trận Đã Lưu» ngoài sảnh", Replay.KEEP), Color(1, 0.7, 0.5))
+
+## A skill just learned: its icon, name and what comes next.
+func _learn_row(h: Dictionary, i: int) -> Control:
+	var s := Hero.sect(h)
+	var row := UI.hbox(12)
+	row.add_child(SkillScreen.icon(s, i, 52))
+	var sl := Hero.slot_of(h, i)
+	var t := L.f("Học được tuyệt kỹ: %s!" if i == Hero.ULT else "Học được chiêu mới: %s!", str(s.skills[i].name))
+	if sl < 0:
+		t += "  " + L.t("Vào Võ Công để trang bị.")
+	elif out.mode == "stage":
+		t += "  " + L.t("Thử ngay ở trận kế.")
+	var l := UI.label(t, 22, Color(0.6, 0.9, 1.0), UI.bold)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	return row
+
+func _grit_ad() -> void:
+	var r := int(out.r)
+	var st := int(out.s)
+	if not Ads.show_rewarded(func():
+		Journey.grit_ad(Game.hero, r, st)
+		Game.save()
+		Flow.start_stage(r, st), Callable(), "grit"):
+		toast("Chưa có quảng cáo, thử lại sau", Color(1, 0.7, 0.5))
 
 func _revive() -> void:
 	if not Ads.show_rewarded(func(): Flow.start_arena(int(out.n), true), Callable(), "arena"):

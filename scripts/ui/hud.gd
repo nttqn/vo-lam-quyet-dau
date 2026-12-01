@@ -15,6 +15,8 @@ var _banner_t := 0.0
 var _banner_col := UI.GOLD
 var _skill_name := ["", ""]
 var _skill_t := [0.0, 0.0]
+var tip := ""               # one line under the bars (a skill just learned)
+var tip_t := 0.0
 var ink := false            # thủy mặc finisher: only the banner is drawn
 var dmg_mode := false       # Boss Thế Giới: running damage + the boss's Bá Thể bar
 const SEAL_COL := [Color(1.0, 0.62, 0.3), Color(0.55, 0.85, 0.45), Color(0.45, 0.7, 1.0)]
@@ -53,6 +55,7 @@ func _process(delta: float) -> void:
 		_combo_t[i] -= delta
 		_skill_t[i] -= delta
 	_banner_t -= delta
+	tip_t -= delta
 	queue_redraw()
 
 func _text(pos: Vector2, s: String, fs: int, col: Color, font: Font = null, align := 0, outline := 5) -> void:
@@ -189,6 +192,8 @@ func _draw() -> void:
 	draw_circle(Vector2(W * 0.5, top + 22), 34, Color(0, 0, 0, 0.6))
 	draw_arc(Vector2(W * 0.5, top + 22), 34, 0, TAU, 40, UI.GOLD, 2.5)
 	_text(Vector2(W * 0.5, top + 36), str(maxi(0, secs)), 36, UI.PAPER if secs > 10 else Color(1, 0.4, 0.3), UI.title, 1)
+	if tip_t > 0.0:
+		_text(Vector2(W * 0.42, size.y - 34.0), tip, 26, Color(1, 0.88, 0.5, clampf(tip_t * 2.0, 0.0, 1.0)), null, 1, 7)
 	if dmg_mode:
 		_text(Vector2(W * 0.5, 186), "Sát thương", 18, UI.PAPER, null, 1)
 		_text(Vector2(W * 0.5, 222), UI.fmt(sim.f[0].stats_dealt), 34, Color(1, 0.85, 0.35), UI.title, 1, 6)

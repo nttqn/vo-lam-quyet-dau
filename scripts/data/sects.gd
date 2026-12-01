@@ -9,6 +9,10 @@ const IDS := ["thieu_lam", "vo_dang", "nga_mi", "cai_bang", "duong_mon", "vovina
 const HIDDEN := ["vovinam"]
 ## TẠM THỜI: mở mọi phái ẩn để test. Đặt lại false trước khi phát hành.
 const TEST_UNLOCK_ALL := false
+## Level each skill slot opens at for computer opponents: the levels heroes had
+## before 1.7.0. Heroes now learn faster (2 / 4 / 8 / 14, ultimate 10); foes keep
+## these so the story difficulty stays as it was tuned.
+const NPC_LVL := [1, 3, 6, 10, 15, 20]
 ## Passive per sect (shown on the create / skill screens).
 const PASSIVE := {
 	"thieu_lam": ["Kim Chung Tráo", "Khi máu dưới 40%, sát thương phải nhận giảm 10%."],
@@ -90,11 +94,11 @@ static func _build() -> void:
 		},
 		"skills": [
 			sk("La Hán Quyền", "jab_w", "tl_quad", 9, 18, 16, 0.8, 1.0, "mid", 25, 4.0, {"hits": 3, "lunge": 2.0, "tip": "hand_r", "fx": "palm"}),
-			sk("Kim Cang Hộ Thể", "cast_w", "victory", 10, 2, 14, 0.0, 0.0, "mid", 35, 16.0, {"kind": "buff", "buff": {"def": 1.25, "armor": true, "t": 180}, "lvl": 3}),
-			sk("Phong Ma Côn Pháp", "spin", "spin", 12, 30, 20, 0.75, 1.5, "mid", 35, 6.0, {"hits": 4, "armor": true, "lvl": 6, "fx": "blunt"}),
-			sk("Sư Tử Hống", "cast_w", "tl_roar", 16, 6, 24, 0.9, 2.2, "mid", 40, 10.0, {"hs": 70, "bs": 30, "push": 3.0, "unblockable": true, "lvl": 10, "fx": "roar", "seal": "dan", "seal_amt": 70}),
-			sk("Phục Hổ Thăng Thiên", "rising_w", "rising", 8, 6, 26, 1.8, 1.3, "high", 35, 7.0, {"launch": 9.0, "lvl": 15, "fx": "blunt"}),
-			sk("Đạt Ma Kim Thân", "cast_w", "tl_smash", 20, 40, 30, 1.3, 1.6, "mid", 100, 30.0, {"kind": "rush", "hits": 6, "lunge": 6.0, "armor": true, "ult": true, "launch": 7.0, "lvl": 20, "fx": "blunt"}),
+			sk("Kim Cang Hộ Thể", "cast_w", "victory", 10, 2, 14, 0.0, 0.0, "mid", 35, 16.0, {"kind": "buff", "buff": {"def": 1.25, "armor": true, "t": 180}, "lvl": 2}),
+			sk("Phong Ma Côn Pháp", "spin", "spin", 12, 30, 20, 0.75, 1.5, "mid", 35, 6.0, {"hits": 4, "armor": true, "lvl": 4, "fx": "blunt"}),
+			sk("Sư Tử Hống", "cast_w", "tl_roar", 16, 6, 24, 0.9, 2.2, "mid", 40, 10.0, {"hs": 70, "bs": 30, "push": 3.0, "unblockable": true, "lvl": 8, "fx": "roar", "seal": "dan", "seal_amt": 70}),
+			sk("Phục Hổ Thăng Thiên", "rising_w", "rising", 8, 6, 26, 1.8, 1.3, "high", 35, 7.0, {"launch": 9.0, "lvl": 14, "fx": "blunt"}),
+			sk("Đạt Ma Kim Thân", "cast_w", "tl_smash", 20, 40, 30, 1.3, 1.6, "mid", 100, 30.0, {"kind": "rush", "hits": 6, "lunge": 6.0, "armor": true, "ult": true, "launch": 7.0, "lvl": 10, "fx": "blunt"}),
 		],
 	}
 	tl.moves.merge(_kicks("Kim Cang Thối"))
@@ -116,11 +120,11 @@ static func _build() -> void:
 		},
 		"skills": [
 			sk("Thái Cực Kiếm", "slash_h_w", "vd_combo", 10, 21, 18, 0.7, 1.35, "mid", 25, 4.0, {"hits": 3, "lunge": 1.5, "fx": "slash"}),
-			sk("Lưỡng Nghi Hóa Kình", "block", "block", 3, 40, 12, 2.2, 1.4, "mid", 30, 8.0, {"kind": "counter", "lvl": 3, "fx": "slash", "seal": "tay", "seal_amt": 100}),
-			sk("Kiếm Khí Trường Hồng", "slash_hi_w", "slash_h", 12, 3, 22, 1.6, 0.0, "mid", 30, 5.0, {"kind": "proj", "proj": {"speed": 11.0, "y": 1.1, "n": 1, "vis": "crescent"}, "lvl": 6, "fx": "slash"}),
-			sk("Thê Vân Tung", "jump", "vd_jump", 10, 10, 18, 1.9, 1.2, "over", 35, 7.0, {"kind": "leap", "kd": true, "lvl": 10, "fx": "slash"}),
-			sk("Tọa Vong Tâm Pháp", "cast_w", "cast_w", 12, 2, 16, 0.0, 0.0, "mid", 20, 16.0, {"kind": "buff", "buff": {"atk": 1.35, "regen_en": 8.0, "t": 420}, "lvl": 15}),
-			sk("Thái Cực Vô Cực", "rising_w", "slash_hi", 18, 30, 30, 1.0, 0.0, "mid", 100, 30.0, {"kind": "proj", "proj": {"speed": 9.0, "y": 1.0, "n": 6, "gap": 5, "vis": "sword"}, "ult": true, "kd": true, "unblockable": true, "lvl": 20, "fx": "slash"}),
+			sk("Lưỡng Nghi Hóa Kình", "block", "block", 3, 40, 12, 2.2, 1.4, "mid", 30, 8.0, {"kind": "counter", "lvl": 2, "fx": "slash", "seal": "tay", "seal_amt": 100}),
+			sk("Kiếm Khí Trường Hồng", "slash_hi_w", "slash_h", 12, 3, 22, 1.6, 0.0, "mid", 30, 5.0, {"kind": "proj", "proj": {"speed": 11.0, "y": 1.1, "n": 1, "vis": "crescent"}, "lvl": 4, "fx": "slash"}),
+			sk("Thê Vân Tung", "jump", "vd_jump", 10, 10, 18, 1.9, 1.2, "over", 35, 7.0, {"kind": "leap", "kd": true, "lvl": 8, "fx": "slash"}),
+			sk("Tọa Vong Tâm Pháp", "cast_w", "cast_w", 12, 2, 16, 0.0, 0.0, "mid", 20, 16.0, {"kind": "buff", "buff": {"atk": 1.35, "regen_en": 8.0, "t": 420}, "lvl": 14}),
+			sk("Thái Cực Vô Cực", "rising_w", "slash_hi", 18, 30, 30, 1.0, 0.0, "mid", 100, 30.0, {"kind": "proj", "proj": {"speed": 9.0, "y": 1.0, "n": 6, "gap": 5, "vis": "sword"}, "ult": true, "kd": true, "unblockable": true, "lvl": 10, "fx": "slash"}),
 		],
 	}
 	vd.moves.merge(_kicks("Bãi Liên Cước"))
@@ -142,11 +146,11 @@ static func _build() -> void:
 		},
 		"skills": [
 			sk("Lưu Thủy Kiếm", "jab_w", "nm_flurry", 7, 25, 16, 0.5, 1.1, "mid", 25, 4.0, {"hits": 5, "lunge": 1.8, "fx": "slash"}),
-			sk("Phật Quang Phổ Chiếu", "cast_w", "pray", 18, 2, 16, 0.0, 0.0, "mid", 40, 15.0, {"kind": "heal", "heal": 0.16, "lvl": 3}),
-			sk("Phiêu Tuyết Xuyên Vân", "thrust_w", "thrust", 8, 10, 18, 0.7, 0.9, "mid", 30, 6.0, {"kind": "blink", "hits": 2, "lvl": 6, "fx": "slash"}),
-			sk("Kim Đỉnh Miên Chưởng", "palm_w", "palm", 11, 4, 20, 1.4, 1.0, "mid", 30, 7.0, {"hs": 55, "push": 2.0, "tip": "hand_r", "lvl": 10, "fx": "palm", "seal": "dan", "seal_amt": 100}),
-			sk("Thiên Nữ Tán Hoa", "toss_w", "toss", 10, 3, 18, 0.6, 0.0, "mid", 30, 6.0, {"kind": "proj", "proj": {"speed": 12.0, "y": 1.2, "n": 3, "gap": 6, "vis": "petal"}, "lvl": 15, "fx": "slash"}),
-			sk("Phổ Độ Liên Hoa", "cast_w", "cast", 20, 24, 30, 0.9, 2.4, "mid", 100, 30.0, {"kind": "strike", "hits": 4, "ult": true, "heal": 0.2, "launch": 7.0, "unblockable": true, "lvl": 20, "fx": "lotus"}),
+			sk("Phật Quang Phổ Chiếu", "cast_w", "pray", 18, 2, 16, 0.0, 0.0, "mid", 40, 15.0, {"kind": "heal", "heal": 0.16, "lvl": 2}),
+			sk("Phiêu Tuyết Xuyên Vân", "thrust_w", "thrust", 8, 10, 18, 0.7, 0.9, "mid", 30, 6.0, {"kind": "blink", "hits": 2, "lvl": 4, "fx": "slash"}),
+			sk("Kim Đỉnh Miên Chưởng", "palm_w", "palm", 11, 4, 20, 1.4, 1.0, "mid", 30, 7.0, {"hs": 55, "push": 2.0, "tip": "hand_r", "lvl": 8, "fx": "palm", "seal": "dan", "seal_amt": 100}),
+			sk("Thiên Nữ Tán Hoa", "toss_w", "toss", 10, 3, 18, 0.6, 0.0, "mid", 30, 6.0, {"kind": "proj", "proj": {"speed": 12.0, "y": 1.2, "n": 3, "gap": 6, "vis": "petal"}, "lvl": 14, "fx": "slash"}),
+			sk("Phổ Độ Liên Hoa", "cast_w", "cast", 20, 24, 30, 0.9, 2.4, "mid", 100, 30.0, {"kind": "strike", "hits": 4, "ult": true, "heal": 0.2, "launch": 7.0, "unblockable": true, "lvl": 10, "fx": "lotus"}),
 		],
 	}
 	nm.moves.merge(_kicks("Liên Hoàn Cước"))
@@ -168,11 +172,11 @@ static func _build() -> void:
 		},
 		"skills": [
 			sk("Hàng Ma Chưởng", "dpalm_w", "dpalm", 12, 5, 22, 2.4, 1.3, "mid", 25, 4.5, {"kd": true, "launch": 5.0, "push": 6.5, "armor": true, "tip": "hand_r", "fx": "palm"}),
-			sk("Túy Quyền", "upper_w", "drunk_fist", 8, 28, 18, 0.6, 1.1, "mid", 30, 6.0, {"hits": 4, "lunge": 1.5, "tip": "hand_r", "lvl": 3, "fx": "punch"}),
-			sk("Long Hống Chưởng", "dpalm_w", "dpalm", 14, 3, 22, 1.7, 0.0, "mid", 30, 5.0, {"kind": "proj", "proj": {"speed": 9.0, "y": 1.0, "n": 1, "vis": "dragon"}, "lvl": 6, "fx": "palm"}),
-			sk("Đả Cẩu Phản Kích", "block", "block", 3, 40, 12, 2.4, 1.0, "mid", 30, 8.0, {"kind": "counter", "tip": "hand_r", "lvl": 10, "fx": "palm", "seal": "chan", "seal_amt": 100}),
-			sk("Tửu Thần Cuồng Khí", "cast_w", "victory", 12, 2, 14, 0.0, 0.0, "mid", 25, 16.0, {"kind": "buff", "buff": {"atk": 1.35, "spd": 1.12, "t": 420}, "lvl": 15}),
-			sk("Phi Long Tại Thiên", "upper_w", "cb_combo", 16, 36, 30, 1.25, 1.2, "mid", 100, 30.0, {"kind": "rush", "hits": 6, "lunge": 6.5, "armor": true, "ult": true, "launch": 9.0, "tip": "hand_r", "lvl": 20, "fx": "palm"}),
+			sk("Túy Quyền", "upper_w", "drunk_fist", 8, 28, 18, 0.6, 1.1, "mid", 30, 6.0, {"hits": 4, "lunge": 1.5, "tip": "hand_r", "lvl": 2, "fx": "punch"}),
+			sk("Long Hống Chưởng", "dpalm_w", "dpalm", 14, 3, 22, 1.7, 0.0, "mid", 30, 5.0, {"kind": "proj", "proj": {"speed": 9.0, "y": 1.0, "n": 1, "vis": "dragon"}, "lvl": 4, "fx": "palm"}),
+			sk("Đả Cẩu Phản Kích", "block", "block", 3, 40, 12, 2.4, 1.0, "mid", 30, 8.0, {"kind": "counter", "tip": "hand_r", "lvl": 8, "fx": "palm", "seal": "chan", "seal_amt": 100}),
+			sk("Tửu Thần Cuồng Khí", "cast_w", "victory", 12, 2, 14, 0.0, 0.0, "mid", 25, 16.0, {"kind": "buff", "buff": {"atk": 1.35, "spd": 1.12, "t": 420}, "lvl": 14}),
+			sk("Phi Long Tại Thiên", "upper_w", "cb_combo", 16, 36, 30, 1.25, 1.2, "mid", 100, 30.0, {"kind": "rush", "hits": 6, "lunge": 6.5, "armor": true, "ult": true, "launch": 9.0, "tip": "hand_r", "lvl": 10, "fx": "palm"}),
 		],
 	}
 	cb.moves.merge(_kicks("Thần Long Bãi Vĩ"))
@@ -194,11 +198,11 @@ static func _build() -> void:
 		},
 		"skills": [
 			sk("Phi Đao Tam Liên", "toss_w", "dm_toss", 9, 3, 18, 0.68, 0.0, "mid", 25, 4.0, {"kind": "proj", "proj": {"speed": 15.0, "y": 1.2, "n": 3, "gap": 5, "vis": "knife"}}),
-			sk("Đoạt Mệnh Độc Châm", "toss_w", "dm_toss", 9, 2, 16, 0.5, 0.0, "high", 25, 8.0, {"kind": "proj", "proj": {"speed": 18.0, "y": 1.35, "n": 1, "vis": "needle"}, "poison": 0.1, "lvl": 3, "seal": "tay", "seal_amt": 100}),
-			sk("Ảnh Tung Bộ", "dodge", "cross", 10, 4, 22, 0.95, 1.0, "mid", 30, 8.0, {"kind": "blink", "lvl": 6, "fx": "slash"}),
-			sk("Lôi Hỏa Đạn", "toss_w", "dm_grenade", 12, 2, 20, 1.8, 0.0, "mid", 35, 8.0, {"kind": "proj", "proj": {"speed": 6.5, "y": 1.4, "vy": 6.0, "grav": 16.0, "n": 1, "vis": "bomb"}, "kd": true, "launch": 6.0, "unblockable": true, "lvl": 10, "fx": "fire"}),
-			sk("Bạo Vũ Lê Hoa", "cast_w", "dm_throw2", 12, 3, 22, 0.35, 0.0, "mid", 35, 7.0, {"kind": "proj", "proj": {"speed": 16.0, "y": 1.1, "n": 7, "gap": 2, "spread": 0.35, "vis": "needle"}, "lvl": 15, "seal": "chan", "seal_amt": 20}),
-			sk("Vạn Độc Thiên La", "cast_w", "cast", 18, 40, 30, 0.75, 0.0, "mid", 100, 30.0, {"kind": "rain", "proj": {"n": 10, "gap": 4, "vis": "knife"}, "poison": 0.12, "unblockable": true, "ult": true, "lvl": 20, "fx": "slash"}),
+			sk("Đoạt Mệnh Độc Châm", "toss_w", "dm_toss", 9, 2, 16, 0.5, 0.0, "high", 25, 8.0, {"kind": "proj", "proj": {"speed": 18.0, "y": 1.35, "n": 1, "vis": "needle"}, "poison": 0.1, "lvl": 2, "seal": "tay", "seal_amt": 100}),
+			sk("Ảnh Tung Bộ", "dodge", "cross", 10, 4, 22, 0.95, 1.0, "mid", 30, 8.0, {"kind": "blink", "lvl": 4, "fx": "slash"}),
+			sk("Lôi Hỏa Đạn", "toss_w", "dm_grenade", 12, 2, 20, 1.8, 0.0, "mid", 35, 8.0, {"kind": "proj", "proj": {"speed": 6.5, "y": 1.4, "vy": 6.0, "grav": 16.0, "n": 1, "vis": "bomb"}, "kd": true, "launch": 6.0, "unblockable": true, "lvl": 8, "fx": "fire"}),
+			sk("Bạo Vũ Lê Hoa", "cast_w", "dm_throw2", 12, 3, 22, 0.35, 0.0, "mid", 35, 7.0, {"kind": "proj", "proj": {"speed": 16.0, "y": 1.1, "n": 7, "gap": 2, "spread": 0.35, "vis": "needle"}, "lvl": 14, "seal": "chan", "seal_amt": 20}),
+			sk("Vạn Độc Thiên La", "cast_w", "cast", 18, 40, 30, 0.75, 0.0, "mid", 100, 30.0, {"kind": "rain", "proj": {"n": 10, "gap": 4, "vis": "knife"}, "poison": 0.12, "unblockable": true, "ult": true, "lvl": 10, "fx": "slash"}),
 		],
 	}
 	dm.moves.merge(_kicks("Quỷ Ảnh Cước"))
@@ -220,11 +224,11 @@ static func _build() -> void:
 		},
 		"skills": [
 			sk("Liên Hoàn Đấm Chỏ", "jab_w", "vn_elbow", 8, 20, 16, 0.72, 1.05, "mid", 25, 4.5, {"hits": 4, "lunge": 2.2, "kd": true, "tip": "hand_r", "fx": "punch"}),
-			sk("Phản Đòn Gạt Đá", "block", "block", 3, 40, 12, 2.3, 1.1, "mid", 30, 8.0, {"kind": "counter", "lvl": 3, "tip": "foot_r", "fx": "kick", "seal": "tay", "seal_amt": 100}),
-			sk("Lên Gối Hạ Chỏ", "upper_w", "vn_knee", 8, 6, 24, 1.7, 0.95, "high", 30, 6.0, {"launch": 8.5, "lunge": 2.5, "lvl": 6, "tip": "hand_r", "fx": "punch"}),
-			sk("Đòn Chân Kẹp Cổ", "jump", "jkick", 10, 10, 22, 2.1, 1.2, "over", 35, 8.0, {"kind": "leap", "kd": true, "unblockable": true, "lvl": 10, "tip": "foot_l", "fx": "kick", "seal": "chan", "seal_amt": 100}),
-			sk("Tâm Pháp Việt Võ", "cast_w", "victory", 10, 2, 14, 0.0, 0.0, "mid", 25, 16.0, {"kind": "buff", "buff": {"atk": 1.2, "def": 1.15, "spd": 1.1, "t": 360}, "lvl": 15}),
-			sk("Liên Hoàn Đòn Chân", "round_w", "vn_kicks", 16, 34, 30, 1.3, 1.2, "mid", 100, 30.0, {"kind": "rush", "hits": 6, "lunge": 6.5, "armor": true, "ult": true, "launch": 9.0, "lvl": 20, "tip": "foot_r", "fx": "kick"}),
+			sk("Phản Đòn Gạt Đá", "block", "block", 3, 40, 12, 2.3, 1.1, "mid", 30, 8.0, {"kind": "counter", "lvl": 2, "tip": "foot_r", "fx": "kick", "seal": "tay", "seal_amt": 100}),
+			sk("Lên Gối Hạ Chỏ", "upper_w", "vn_knee", 8, 6, 24, 1.7, 0.95, "high", 30, 6.0, {"launch": 8.5, "lunge": 2.5, "lvl": 4, "tip": "hand_r", "fx": "punch"}),
+			sk("Đòn Chân Kẹp Cổ", "jump", "jkick", 10, 10, 22, 2.1, 1.2, "over", 35, 8.0, {"kind": "leap", "kd": true, "unblockable": true, "lvl": 8, "tip": "foot_l", "fx": "kick", "seal": "chan", "seal_amt": 100}),
+			sk("Tâm Pháp Việt Võ", "cast_w", "victory", 10, 2, 14, 0.0, 0.0, "mid", 25, 16.0, {"kind": "buff", "buff": {"atk": 1.2, "def": 1.15, "spd": 1.1, "t": 360}, "lvl": 14}),
+			sk("Liên Hoàn Đòn Chân", "round_w", "vn_kicks", 16, 34, 30, 1.3, 1.2, "mid", 100, 30.0, {"kind": "rush", "hits": 6, "lunge": 6.5, "armor": true, "ult": true, "launch": 9.0, "lvl": 10, "tip": "foot_r", "fx": "kick"}),
 		],
 	}
 	vn.moves.merge(_kicks("Đá Tạt"))

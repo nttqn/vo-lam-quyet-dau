@@ -27,6 +27,7 @@ func _ready() -> void:
 	Iap.deliver_queue.call_deferred()
 	_new_titles.call_deferred(h)
 	_maybe_checkin.call_deferred(h)
+	_maybe_unlock.call_deferred(h)
 	if GameClock.day_held():   # offline past the last day the server confirmed
 		get_tree().create_timer(2.5).timeout.connect(func():
 			if is_inside_tree():
@@ -75,6 +76,7 @@ func _header(h: Dictionary, s: Dictionary) -> void:
 	var ck := UI.gold_button("Điểm danh !", _open_checkin, 17, 0) if can else UI.button("Điểm danh", _open_checkin, 17, 0)
 	ck.custom_minimum_size = Vector2(0, 38)
 	ck.name = "Checkin"
+	ck.visible = Unlock.open(h, "quest")
 	wallet.add_child(ck)
 	Iap.changed.connect(_wallet_refresh)
 
@@ -92,13 +94,27 @@ func _open_checkin() -> void:
 
 func _maybe_checkin(h: Dictionary) -> void:
 	var key := "%d_%s" % [Game.slot, Daily.today()]
-	if not Checkin.can_claim(h) or _auto_day == key or Game.autoplay:
+	if not Unlock.open(h, "quest") or not Unlock.fresh(h).is_empty() or not Checkin.can_claim(h) or _auto_day == key or Game.autoplay:
 		return
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot") or a.begins_with("--screen"):
 			return
 	_auto_day = key
 	_open_checkin()
+
+## Fight modes that have just opened (heroes made in 1.7.0+).
+func _maybe_unlock(h: Dictionary) -> void:
+	var ids := Unlock.fresh(h)
+	if ids.is_empty() or Game.autoplay:
+		return
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--screen") and not "--unlockpanel" in OS.get_cmdline_user_args():
+			return
+	var p := UnlockPanel.new(ids.slice(0, 3))
+	p.on_close = func():
+		_wallet_refresh()
+		_maybe_checkin(h)
+	ui.add_child(p)
 
 ## New titles since last time: a toast pointing at the Nhân Vật screen.
 func _new_titles(h: Dictionary) -> void:
@@ -140,6 +156,8 @@ func _right(h: Dictionary) -> void:
 		["Song Hùng", (L.f("Ải %d", SongHung.best(h) + 1)) if SongHung.unlocked(h) else L.f("Cấp %d mở", SongHung.MIN_LEVEL), "songhung", Color(0.1, 0.48, 0.45), func(): Game.goto(SongHungScreen.new())],
 	]
 	for m in modes:
+		if not Unlock.open(h, m[2]):
+			continue
 		var t := _tile(m[0], m[1], m[2], m[3], m[4], 112, 20)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(t)
@@ -147,6 +165,15 @@ func _right(h: Dictionary) -> void:
 			_duel_tile = t
 			_show_revenge()
 	# Phó Bản (forge materials) + Boss Thế Giới, with today's entries
+	var nu := Unlock.next(h)
+	if not nu.is_empty():
+		var nl := UI.label(L.f("Cấp %d mở: %s", [int(nu[0]), " · ".join(nu[1].map(func(x): return L.t(x)))]), 20, Color(0.9, 0.84, 0.68), UI.bold)
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		nl.add_theme_constant_override("outline_size", 5)
+		(func(): right.add_child(nl)).call_deferred()
+	if not Unlock.open(h, "dungeon"):
+		return
 	var row2 := UI.hbox(12)
 	right.add_child(row2)
 	var dl_left := Dungeon.left(h)
@@ -156,6 +183,8 @@ func _right(h: Dictionary) -> void:
 	row2.add_child(pb)
 	if dl_left > 0:
 		_glow(pb)
+	if not Unlock.open(h, "wboss"):
+		return
 	var wb_left := WBoss.left(h)
 	var wsub: String = (L.f("Cấp %d mở", WBoss.MIN_LEVEL)) if not WBoss.unlocked(h) else 		("Nhận thưởng hôm qua!" if WBoss.claimable(h) else (L.f("Còn %d lượt hôm nay", wb_left) if wb_left > 0 else "Hết lượt hôm nay"))
 	var wb := _tile("Boss Thế Giới", wsub, "wboss", Color(0.62, 0.12, 0.2), func(): Game.goto(WBossScreen.new()), 104, 20)
@@ -187,16 +216,31 @@ func _left(h: Dictionary) -> void:
 		_glow(kb)
 	if Path7.active(h):
 		var pn := Path7.pending(h)
-		var pt := _tile("Hành Trình 7 Ngày", L.f("%d phần thưởng đang chờ!", pn) if pn > 0 else L.f("Ngày %d/%d", [int(Path7.state(h).n), Path7.DAYS]), "path7",
+		var pd := int(Path7.state(h).n)
+		var tmr := pn <= 0 and pd < Path7.DAYS   # nothing to collect: show what tomorrow opens
+		var pt := _tile("Hành Trình 7 Ngày", L.f("%d phần thưởng đang chờ!", pn) if pn > 0 else (L.f("Ngày mai: %s", Path7.prize(h, pd)) if tmr else L.f("Ngày %d/%d", [pd, Path7.DAYS])), "path7",
 			Color(0.6, 0.42, 0.1), func(): Game.goto(Path7Screen.new()), 78, 18)
+		if tmr and Path7.BOX[pd].has("weapon"):
+			var wt := Items.icon({"slot": "weapon", "tier": Path7.weapon_tier(h)}, str(Hero.sect(h).style))
+			if wt:
+				var wi := TextureRect.new()
+				wi.texture = wt
+				wi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				wi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				wi.custom_minimum_size = Vector2(60, 60)
+				wi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				wi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				(pt.get_meta("sub") as Control).get_parent().get_parent().add_child(wi)
 		col.add_child(pt)
 		if pn > 0:
 			_glow(pt)
 	var mp := MonPhai.ensure(h)
 	var msub := L.f("Cấp %d mở", 5)
+	var mopen := Unlock.open(h, "monphai")
 	if MonPhai.unlocked(h):
 		msub = "Nhận thưởng tuần trước!" if MonPhai.claimable(h) else L.f("Công tuần %d · hôm nay %d/%d", [int(mp.pts), int(mp.today), MonPhai.DAY_CAP])
 	var mt := _tile("Môn Phái Tranh Hùng", msub, "monphai", Hero.sect(h).elem.darkened(0.35), func(): Game.goto(MonPhaiScreen.new()), 78, 18)
+	mt.visible = mopen
 	col.add_child(mt)
 	if MonPhai.claimable(h):
 		_glow(mt)
@@ -204,6 +248,7 @@ func _left(h: Dictionary) -> void:
 	col.add_child(small)
 	var tr := UI.button("Luyện Công", func(): Flow.start_training(), 17, 0)
 	tr.custom_minimum_size = Vector2(0, 40)
+	tr.visible = Unlock.open(h, "train")
 	small.add_child(tr)
 	var n := Replay.count()
 	if n > 0:
@@ -383,6 +428,8 @@ func _dock(h: Dictionary, _s: Dictionary) -> void:
 		["Rời Đi", "exit", 0, Color(0.5, 0.2, 0.2), back],
 	]
 	for it in items:
+		if not Unlock.open(h, it[1]):
+			continue
 		row.add_child(_dock_btn(it[0], it[1], it[2], it[3], it[4]))
 
 func _dock_btn(title: String, ic: String, badge: int, col: Color, cb: Callable) -> Button:

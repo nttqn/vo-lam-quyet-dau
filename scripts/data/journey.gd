@@ -163,6 +163,31 @@ static func nm_boss_drop(r: int, slot_rng: RandomNumberGenerator) -> Dictionary:
 	var slot: String = Items.SLOTS[slot_rng.randi_range(0, Items.SLOTS.size() - 1)]
 	return Items.drop(slot, clampi(r + 4, 1, 7), clampi(2 + r / 3, 1, 4))
 
+## Region 1 is the first half hour of the game: six duels, six looks of the same
+## mountain (1.7.0; a third of the players left between the first and third).
+const SCENES := {0: [["temple", ""], ["temple", "mist"], ["temple", "dusk"], ["temple", "rain"], ["night", ""], ["night", "ember"]]}
+
+## [theme, mood] of a story duel.
+static func scene(r: int, s: int) -> Array:
+	return SCENES[r][s] if SCENES.has(r) else [REGIONS[r].theme, ""]
+
+## What a foe says walking in (bosses have their own dialogue).
+const TAUNTS := {
+	"0_0": "Đứng lại! Đường này của trại Hắc Phong, muốn qua thì nộp tiền!",
+	"0_1": "Lưu Tam thua ngươi à? Đỡ thử một quyền của ta xem!",
+	"0_2": "Trại chủ treo thưởng cái đầu của ngươi đấy, nhãi ranh!",
+	"0_3": "Mưa trơn đường núi, coi chừng ngã trước khi ta kịp đánh.",
+	"0_4": "Ta đã xem ngươi đánh bốn trận. Đường quyền của ngươi, ta thuộc cả rồi.",
+	"1_0": "Rừng này yên tĩnh. Kẻ ồn ào như ngươi nên nằm lại đây.",
+	"1_1": "Lá trúc rơi còn nhanh hơn kiếm của ngươi.",
+	"1_2": "Rìu ta bổ củi đã ba mươi năm. Ngươi cứng bằng củi không?",
+	"1_3": "...Ngươi không nên nhìn thấy ta.",
+	"1_4": "Ợ... đánh thắng ta thì ta mời ngươi một vò rượu!",
+}
+
+static func taunt(r: int, s: int) -> String:
+	return str(TAUNTS.get(stage_id(r, s), ""))
+
 static func stage_id(r: int, s: int) -> String:
 	return "%d_%d" % [r, s]
 
@@ -199,6 +224,9 @@ static func ease_of(r: int, s: int) -> float:
 ## h.grit = {id: "r_s", n: losses}. One duel at a time: another one starts over.
 const GRIT_STEP := 0.06
 const GRIT_MAX := 5
+## A rewarded ad after a lost story duel adds GRIT_AD steps, GRIT_AD_DAY times a day.
+const GRIT_AD := 2
+const GRIT_AD_DAY := 3
 
 static func grit(h: Dictionary, r: int, s: int) -> int:
 	var g = h.get("grit", {})
@@ -211,6 +239,18 @@ static func grit_pct(n: int) -> int:
 
 static func grit_lost(h: Dictionary, r: int, s: int) -> void:
 	h.grit = {"id": stage_id(r, s), "n": mini(GRIT_MAX, grit(h, r, s) + 1)}
+
+## Ad tries left today. h.grit_ad = {day, n}
+static func grit_ad_left(h: Dictionary) -> int:
+	var g = h.get("grit_ad", {})
+	if not g is Dictionary or Daily.cmp(str(g.get("day", "")), Daily.today()) < 0:
+		return GRIT_AD_DAY
+	return maxi(0, GRIT_AD_DAY - int(g.get("n", 0)))
+
+static func grit_ad(h: Dictionary, r: int, s: int) -> void:
+	h.grit_ad = {"day": Daily.today(), "n": GRIT_AD_DAY - grit_ad_left(h) + 1}
+	for k in GRIT_AD:
+		grit_lost(h, r, s)
 
 static func grit_apply(side: Dictionary, n: int) -> void:
 	for k in ["hp_max", "atk", "qi"]:

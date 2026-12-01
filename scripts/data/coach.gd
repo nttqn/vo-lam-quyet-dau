@@ -89,8 +89,10 @@ static func grow(h: Dictionary) -> Array:
 		if g is Dictionary and not g.is_empty() and int(g.get("plus", 0)) < 8 \
 				and Items.iron_cost(g) <= Mats.count(h, "iron") and Items.upgrade_cost(g) <= int(h.gold):
 			return ["gear", "Cường hóa trang bị", "Đủ vàng và Huyền Thiết để cường hóa."]
-	if Dungeon.left(h) > 0:
+	if Unlock.open(h, "dungeon") and Dungeon.left(h) > 0:
 		return ["dungeon", "Vào Phó Bản", L.f("Phó Bản còn %d lượt: kiếm Huyền Thiết để cường hóa.", Dungeon.left(h))]
+	if not Unlock.open(h, "arena"):
+		return ["train", "Luyện Công", "Tập với mộc nhân để quen tay rồi đấu lại."]
 	return ["arena", "Rèn luyện ở Lôi Đài", "Lôi Đài cho kinh nghiệm và Huyền Thiết, không giới hạn lượt."]
 
 static func go(id: String) -> void:
@@ -100,4 +102,5 @@ static func go(id: String) -> void:
 		"gear": Game.goto(GearScreen.new(false))
 		"skill": Game.goto(SkillScreen.new())
 		"dungeon": Game.goto(DungeonScreen.new())
+		"train": Flow.start_training()
 		_: Flow.start_arena(0)

@@ -14,7 +14,7 @@ static func side(sect_id: String, level: int, name: String, ai: float, faction :
 	var avail := []
 	for i in s.skills.size():
 		var m: Dictionary = s.skills[i]
-		if int(m.lvl) <= level and not m.get("ult", false):
+		if int(Sects.NPC_LVL[i]) <= level and not m.get("ult", false):
 			avail.append(i)
 	avail.shuffle()
 	# tutorial ramp: lvl 1-2 foes fight with basic moves only, lvl 3 gets one
@@ -25,7 +25,7 @@ static func side(sect_id: String, level: int, name: String, ai: float, faction :
 	while sk.size() < 3:
 		sk.append(null)
 	# ultimate in its own 4th slot, like the hero's Tuyệt Kỹ button
-	if (boss or level >= 30) and level >= int(s.skills[Hero.ULT].lvl):
+	if (boss or level >= 30) and level >= int(Sects.NPC_LVL[Hero.ULT]):
 		sk.append(Hero.skill_scaled(s.skills[Hero.ULT], clampi(1 + level / 10, 1, Hero.SKILL_MAX)))
 	else:
 		sk.append(null)

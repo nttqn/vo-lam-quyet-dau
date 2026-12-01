@@ -46,10 +46,13 @@ static func start_stage(r: int, s: int) -> void:
 		if s == 5 and Story.has(r, "boss") and not Story.seen(h, r, "boss"):
 			Game.goto(DialogScreen.new(r, "boss", foe, func(): start_stage(r, s)))
 			return
+	var scn := Journey.scene(r, s)
 	var cfg := {
 		"p": Hero.side(h), "e": foe,
-		"theme": Journey.REGIONS[r].theme, "rounds": 2, "seed": randi(), "mode": "stage",
+		"theme": scn[0], "mood": scn[1], "rounds": 2, "seed": randi(), "mode": "stage",
 	}
+	if Journey.taunt(r, s) != "":
+		cfg["taunt"] = Journey.taunt(r, s)
 	var gn := Journey.grit(h, r, s)
 	if gn > 0:   # Quyết Chí: lost here before
 		Journey.grit_apply(cfg.p, gn)
@@ -57,7 +60,22 @@ static func start_stage(r: int, s: int) -> void:
 	if tutorial_due(h, r, s):   # trận nhập môn: one round, lessons, can't be lost
 		cfg["tutorial"] = true
 		cfg.rounds = 1
-	_launch(cfg, func(res: Dictionary): _stage_done(r, s, res))
+		if cfg.p.skills[Hero.ULT_SLOT] == null:   # tried once here, learned at its level
+			cfg.p.skills[Hero.ULT_SLOT] = Hero.skill_scaled(Hero.sect(h).skills[Hero.ULT], 1)
+			cfg["ult_trial"] = true
+	else:
+		if BlockTip.due(h, r, s):
+			cfg["teach_block"] = true
+		var nt := Hero.untried(h)
+		if not nt.is_empty():   # a skill learned since: lit up, with the energy for it
+			var nm: Dictionary = cfg.p.skills[int(nt.slot)]
+			cfg["try_sk"] = {"i": int(nt.i), "slot": int(nt.slot), "name": str(nm.name)}
+			cfg["p_en"] = minf(Fighter.EN_MAX, float(nm.cost) + 1.0)
+	_launch(cfg, func(res: Dictionary):
+		if cfg.has("try_sk"):
+			Hero.tried(Game.hero, int(cfg.try_sk.i), bool(res.get("try_used", false)))
+		res["ult_trial"] = cfg.get("ult_trial", false) and int(res.get("ults", 0)) > 0
+		_stage_done(r, s, res))
 
 ## The first duel of a hero that has never fought teaches the controls.
 static func tutorial_due(h: Dictionary, r: int, s: int) -> bool:
@@ -205,6 +223,9 @@ static func _stage_done(r: int, s: int, res: Dictionary) -> void:
 		out.rewards = rw2
 		out.levels = _grant(rw2)
 	Game.save()
+	if res.won and s == 2 and not Game.autoplay and Story.has(r, "mid") and not Story.seen(h, r, "mid") and not h.stars.has(Journey.stage_id(r, 5)):
+		Game.goto(DialogScreen.new(r, "mid", Journey.stage_side(r, 5), func(): Game.goto(ResultScreen.new(out))))
+		return
 	if res.won and s == 5 and not Game.autoplay and Story.has(r, "after") and not Story.seen(h, r, "after"):
 		Game.goto(DialogScreen.new(r, "after", Journey.stage_side(r, s), func(): Game.goto(ResultScreen.new(out))))
 		return
@@ -222,7 +243,15 @@ static func _grant(rw: Dictionary, buff := true) -> int:
 	h.gold = int(h.gold) + int(rw.get("gold", 0))
 	h.jade = int(h.jade) + int(rw.get("jade", 0))
 	Mats.give(h, rw.get("mats", {}))
-	return Hero.add_exp(h, int(rw.get("exp", 0)))
+	var had: Array = Array(h.skill_lv).duplicate()
+	var ups := Hero.add_exp(h, int(rw.get("exp", 0)))
+	var learn := []
+	for i in had.size():
+		if int(had[i]) == 0 and int(h.skill_lv[i]) > 0:
+			learn.append(i)
+	if not learn.is_empty():
+		rw["learn"] = learn
+	return ups
 
 # ------------------------------------------------------------- arena
 static func start_arena(n: int, revived := false) -> void:

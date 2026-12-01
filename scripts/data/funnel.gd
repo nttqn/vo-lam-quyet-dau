@@ -60,6 +60,21 @@ static func reached(h: Dictionary) -> Array:
 	for b in Dictionary(h.get("path7", {})).get("box", []):
 		out.append("f_p7_%d" % (int(b) + 1))
 	var days := days_since(float(h.get("created", 0)))
+	# heroes made in 1.7.0+ only, so the numbers are not mixed with older versions
+	if int(h.get("gen", 0)) >= 17:
+		out.append("g_hero")
+		if fights >= 1: out.append("g_fight1")
+		if fights >= 5: out.append("g_fight5")
+		if fights >= 10: out.append("g_fight10")
+		for s in 6:
+			if stars.has(Journey.stage_id(0, s)): out.append("g_r1s%d" % (s + 1))
+		if stars.has(Journey.stage_id(1, 5)): out.append("g_r2s6")
+		for lv in [2, 4, 10, 14]:
+			if int(h.level) >= lv: out.append("g_lv%d" % lv)
+		for id in h.get("opened", []):
+			out.append("g_try_" + str(id))
+		for d in [1, 2, 3, 7]:
+			if days >= d: out.append("g_day%d" % d)
 	for d in DAYS:
 		if days >= d:
 			out.append("f_day%d" % d)
