@@ -59,7 +59,7 @@ static func reasons(c: Dictionary, res: Dictionary, n := 2) -> Array:
 		out.append([float(c.throw_d) / dmg + 0.1, L.f("Bị cầm nã quật %d lần. Cầm nã phá được đỡ: khi đối thủ áp sát thì nhảy lên hoặc tung Quyền trước.", th)])
 	var pj := int(c.get("proj", 0))
 	if pj >= 4:
-		out.append([float(c.proj_d) / dmg, L.f("Trúng %d ám khí, chưởng phong. Bấm Né đúng lúc để xuyên qua, hoặc nhảy qua rồi áp sát.", pj)])
+		out.append([float(c.proj_d) / dmg, L.f("Trúng %d ám khí, chưởng phong. Bấm Tiến + Né để lướt xuyên qua và áp sát.", pj)])
 	if hits >= 8 and blocked * 5 < hits:
 		out.append([0.45, L.f("Chỉ đỡ được %d trong %d đòn. Thấy đối thủ vung tay thì giữ LÙI, đỡ xong phản công ngay.", [blocked, hits + blocked])])
 	if int(res.get("skills", 0)) <= 1 and float(res.get("seconds", 0.0)) >= 25.0:

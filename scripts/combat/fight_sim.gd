@@ -449,7 +449,11 @@ func _step_projs() -> void:
 		var a := f[int(p.owner)]
 		if not dead and d.state == Fighter.DODGE and d.inv > 0 and absf(p.x - d.x) < 0.42 * d.size:
 			insight(a, d, p.m, 2)
-		if not dead and _can_be_hit(d):
+		# a forward dash slips through thrown weapons (not a rain from above, not bombs)
+		var slip: bool = d.state == Fighter.DASH and d.sf <= Fighter.DASH_SLIP and not p.m.get("unblockable", false) and p.m.get("kind", "") != "rain"
+		if slip and not dead and absf(p.x - d.x) < 0.42 * d.size:
+			insight(a, d, p.m, 2)
+		if not dead and not slip and _can_be_hit(d):
 			var top := d.y + (1.05 if d.crouching() else 1.75) * d.size
 			if absf(p.x - d.x) < 0.42 * d.size and p.y >= d.y - 0.05 and p.y <= top:
 				var m: Dictionary = p.m

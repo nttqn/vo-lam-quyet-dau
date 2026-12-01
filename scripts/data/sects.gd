@@ -192,17 +192,17 @@ static func _build() -> void:
 			"p1": mv("Chủy Thủ Thích", "jab_w", "cross", 5, 3, 11, 1.0, 1.1, "mid", {"next": "p2", "fx": "slash"}),
 			"p2": mv("Hồi Đao Trảm", "slash_h_w", "slash_h", 7, 3, 13, 1.1, 1.1, "high", {"next": "p3", "fx": "slash"}),
 			"p3": mv("Thượng Khiêu Đao", "rising_w", "rising", 10, 4, 20, 1.6, 1.05, "mid", {"launch": 6.5, "fx": "slash"}),
-			"fp": mv("Phi Đao", "toss_w", "toss", 9, 2, 17, 0.7, 0.0, "high", {"kind": "proj", "proj": {"speed": 15.0, "y": 1.3, "n": 1, "vis": "knife"}, "fx": "slash"}),
+			"fp": mv("Phi Đao", "toss_w", "toss", 9, 2, 17, 0.62, 0.0, "high", {"kind": "proj", "push": 0.6, "proj": {"speed": 15.0, "y": 1.3, "n": 1, "vis": "knife"}, "fx": "slash"}),
 			"dp": mv("Địa Xà Thích", "jab_w", "lowpunch", 6, 3, 12, 0.8, 0.95, "low", {"fx": "slash"}),
 			"jp": mv("Không Trung Phi Đao", "jump", "toss", 6, 2, 12, 0.65, 0.0, "mid", {"air": true, "kind": "proj", "proj": {"speed": 14.0, "y": 0.0, "vy": -6.0, "n": 1, "vis": "knife"}, "fx": "slash"}),
 		},
 		"skills": [
-			sk("Phi Đao Tam Liên", "toss_w", "dm_toss", 9, 3, 18, 0.68, 0.0, "mid", 25, 4.0, {"kind": "proj", "proj": {"speed": 15.0, "y": 1.2, "n": 3, "gap": 5, "vis": "knife"}}),
+			sk("Phi Đao Tam Liên", "toss_w", "dm_toss", 9, 3, 18, 0.56, 0.0, "mid", 30, 6.0, {"kind": "proj", "push": 0.6, "proj": {"speed": 15.0, "y": 1.2, "n": 3, "gap": 5, "vis": "knife"}}),
 			sk("Đoạt Mệnh Độc Châm", "toss_w", "dm_toss", 9, 2, 16, 0.5, 0.0, "high", 25, 8.0, {"kind": "proj", "proj": {"speed": 18.0, "y": 1.35, "n": 1, "vis": "needle"}, "poison": 0.1, "lvl": 2, "seal": "tay", "seal_amt": 100}),
 			sk("Ảnh Tung Bộ", "dodge", "cross", 10, 4, 22, 0.95, 1.0, "mid", 30, 8.0, {"kind": "blink", "lvl": 4, "fx": "slash"}),
 			sk("Lôi Hỏa Đạn", "toss_w", "dm_grenade", 12, 2, 20, 1.8, 0.0, "mid", 35, 8.0, {"kind": "proj", "proj": {"speed": 6.5, "y": 1.4, "vy": 6.0, "grav": 16.0, "n": 1, "vis": "bomb"}, "kd": true, "launch": 6.0, "unblockable": true, "lvl": 8, "fx": "fire"}),
-			sk("Bạo Vũ Lê Hoa", "cast_w", "dm_throw2", 12, 3, 22, 0.35, 0.0, "mid", 35, 7.0, {"kind": "proj", "proj": {"speed": 16.0, "y": 1.1, "n": 7, "gap": 2, "spread": 0.35, "vis": "needle"}, "lvl": 14, "seal": "chan", "seal_amt": 20}),
-			sk("Vạn Độc Thiên La", "cast_w", "cast", 18, 40, 30, 0.75, 0.0, "mid", 100, 30.0, {"kind": "rain", "proj": {"n": 10, "gap": 4, "vis": "knife"}, "poison": 0.12, "unblockable": true, "ult": true, "lvl": 10, "fx": "slash"}),
+			sk("Bạo Vũ Lê Hoa", "cast_w", "dm_throw2", 12, 3, 22, 0.40, 0.0, "mid", 35, 7.0, {"kind": "proj", "proj": {"speed": 16.0, "y": 1.1, "n": 7, "gap": 2, "spread": 0.35, "vis": "needle"}, "lvl": 14, "seal": "chan", "seal_amt": 20}),
+			sk("Vạn Độc Thiên La", "cast_w", "cast", 18, 40, 30, 1.15, 0.0, "mid", 100, 30.0, {"kind": "rain", "proj": {"n": 10, "gap": 4, "vis": "knife"}, "poison": 0.12, "unblockable": true, "ult": true, "lvl": 10, "fx": "slash"}),
 		],
 	}
 	dm.moves.merge(_kicks("Quỷ Ảnh Cước"))

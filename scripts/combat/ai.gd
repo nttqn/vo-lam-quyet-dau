@@ -89,6 +89,13 @@ func decide(sim: FightSim) -> Dictionary:
 	else:
 		_seen_move = {}
 		_seen_sf = 0
+	# thrown weapons from afar: dash through them instead of standing there blocking
+	var thrown: bool = threat and str((seen.move as Dictionary).get("kind", "")) == "proj" and not (seen.move as Dictionary).get("unblockable", false)
+	if thrown and new_swing and dist > 1.7 and me.dodge_cd <= 0 and me.seal[1] <= 0 and me.grounded() and rng.randf() < 0.05 + 0.25 * lvl:
+		inp.mx = toward
+		inp.btn = "d"
+		_block_t = 0
+		return inp
 	if threat and new_swing and dist < o_reach + 0.5:
 		var p := block_p if _block_t <= 0 else block_p * lerpf(0.5, 1.0, lvl)   # strings are harder to read
 		if rng.randf() < p:

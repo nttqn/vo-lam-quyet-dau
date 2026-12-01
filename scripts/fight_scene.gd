@@ -361,7 +361,7 @@ func _show_pause() -> void:
 func _show_help() -> void:
 	var d := AcceptDialog.new()
 	d.title = "Điều khiển"
-	d.dialog_text = "Cần điều khiển (trái): đi / lùi; đẩy lên = nhảy; kéo xuống = ngồi.\nGiữ hướng LÙI để đỡ đòn (ngồi + lùi để đỡ đòn thấp).\n\nQuyền / Cước: bấm liên tục để ra combo.\nTiến + Quyền/Cước: đòn lao tới.  Ngồi + Cước: quét chân.\nNé: lùi né (bất tử ngắn).  Tiến + Né: lướt tới.\nTiến + Né khi sát đối thủ: Cầm Nã (quật ngã, phá đỡ).\n\nTuyệt chiêu tiêu hao Nội Lực (thanh xanh).\nĐánh trúng có thể nối thẳng sang tuyệt chiêu.\n\nĐiểm huyệt: đánh trúng cao = Tay (đòn yếu), thấp = Chân (chậm, không nhảy/lướt), giữa = Đan Điền (ngừng hồi nội lực, không dùng Tuyệt Kỹ). Đủ lực sẽ phong bế 5 giây; chiêu tăng lực / hồi phục sẽ giải huyệt.\nNgộ chiêu: đỡ, né hoặc phản tuyệt chiêu của phái khác để lĩnh ngộ dần."
+	d.dialog_text = "Cần điều khiển (trái): đi / lùi; đẩy lên = nhảy; kéo xuống = ngồi.\nGiữ hướng LÙI để đỡ đòn (ngồi + lùi để đỡ đòn thấp).\n\nQuyền / Cước: bấm liên tục để ra combo.\nTiến + Quyền/Cước: đòn lao tới.  Ngồi + Cước: quét chân.\nNé: lùi né (bất tử ngắn).  Tiến + Né: lướt tới, xuyên qua ám khí.\nTiến + Né khi sát đối thủ: Cầm Nã (quật ngã, phá đỡ).\n\nTuyệt chiêu tiêu hao Nội Lực (thanh xanh).\nĐánh trúng có thể nối thẳng sang tuyệt chiêu.\n\nĐiểm huyệt: đánh trúng cao = Tay (đòn yếu), thấp = Chân (chậm, không nhảy/lướt), giữa = Đan Điền (ngừng hồi nội lực, không dùng Tuyệt Kỹ). Đủ lực sẽ phong bế 5 giây; chiêu tăng lực / hồi phục sẽ giải huyệt.\nNgộ chiêu: đỡ, né hoặc phản tuyệt chiêu của phái khác để lĩnh ngộ dần."
 	d.theme = UI.theme()
 	_pause_layer.add_child(d)
 	d.popup_centered(Vector2i(860, 560))

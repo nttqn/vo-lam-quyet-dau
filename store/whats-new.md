@@ -11,28 +11,28 @@ Cùng một nội dung cho Google Play và App Store.
 • Học chiêu sớm hơn: chiêu 2 ngay sau trận đầu, Tuyệt Kỹ từ cấp 10 (trước là 20).
 • Vùng 1 sáu cảnh khác nhau: sương sớm, hoàng hôn, mưa, đêm trăng, lửa trại.
 • Sảnh mở dần từng chế độ, kèm quà cho nhân vật mới.
-• Thua trận có thể nhận thêm Quyết Chí để đấu lại ngay.
+• Cân bằng Đường Môn; Tiến + Né lướt xuyên ám khí. Thua trận có thể nhận thêm Quyết Chí.
 
 **en-US / English (U.S.)**
 • New first fight: finish your opponent with your sect's Ultimate.
 • Learn skills sooner: the 2nd right after your first win, the Ultimate at level 10 (was 20).
 • Region 1 now has six looks: mist, dusk, rain, moonlight, campfire.
 • Modes open step by step, with gifts, for new heroes.
-• After a loss you can gain extra Resolve and retry at once.
+• Tang Sect rebalanced; Forward + Dodge dashes through thrown weapons. Extra Resolve after a loss.
 
 **zh-TW / Chinese (Traditional)**
 • 全新入門戰：親手施展門派絕技終結對手。
 • 更早習得招式：首勝即得第 2 招，絕技 10 級習得（原為 20 級）。
 • 第 1 區六種景色：晨霧、黃昏、雨天、月夜、營火。
 • 新角色的玩法逐步解鎖，並贈送禮物。
-• 落敗後可獲得額外決志，立即再戰。
+• 唐門平衡調整；前進＋閃避可穿過暗器。落敗後可獲得額外決志。
 
 **ko-KR / Korean**
 • 새로운 첫 대전: 문파 절기로 직접 상대를 끝내세요.
 • 초식을 더 일찍 습득: 첫 승리 후 2번째 초식, 절기는 10레벨부터(기존 20).
 • 1지역의 여섯 풍경: 안개, 노을, 비, 달밤, 모닥불.
 • 새 캐릭터는 모드가 하나씩 열리며 선물을 받습니다.
-• 패배 후 결의를 추가로 얻어 바로 재도전할 수 있습니다.
+• 당문 밸런스 조정, 전진 + 회피로 암기 통과. 패배 후 결의를 추가로 얻을 수 있습니다.
 
 ## 1.6.0 (21)
 

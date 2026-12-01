@@ -17,6 +17,12 @@ const EN_MAX := 100.0
 const ZONE_NAMES := ["Tay", "Chân", "Đan Điền"]
 const SEAL_AT := 100.0
 const SEAL_FRAMES := 300
+# Đường Môn free knives (Tiến+Quyền, jumping Quyền): one throw, then this many
+# frames before the next; the button gives the plain stab meanwhile. Throwing
+# while walking away won 85-93% against every melee sect (tools/kite_check.gd).
+const KNIFE_CD := 60
+# Dashing forward (Tiến+Né) slips through thrown weapons for these frames.
+const DASH_SLIP := 13
 const PRESS_DECAY := 9.0        # per second while not sealed
 
 var idx := 0
@@ -278,8 +284,10 @@ func think(inp: Dictionary, opp: Fighter, sim) -> void:
 		JUMP:
 			if buf_btn in ["p", "k"] and not air_attacked:
 				var key := "jp" if buf_btn == "p" else "jk"
-				if moves.has(key):
+				if moves.has(key) and not (_is_knife(moves[key]) and int(cds.get("knife", 0)) > 0):
 					air_attacked = true
+					if _is_knife(moves[key]):
+						cds["knife"] = KNIFE_CD
 					_consume()
 					_start_move(key, moves[key], sim)
 		ATTACK:
@@ -311,6 +319,11 @@ func _try_button(b: String, opp: Fighter, sim) -> bool:
 				key = "f" + b
 			if moves.has(key):
 				_consume()
+				if _is_knife(moves[key]):
+					if int(cds.get("knife", 0)) > 0:
+						key = b + "1"
+					else:
+						cds["knife"] = KNIFE_CD
 				_start_move(key, moves[key], sim)
 				return true
 		"d":
@@ -338,6 +351,10 @@ func _try_button(b: String, opp: Fighter, sim) -> bool:
 				_start_skill(si, sim)
 				return true
 	return false
+
+## A thrown normal (no energy cost).
+static func _is_knife(m: Dictionary) -> bool:
+	return m.get("kind", "") == "proj" and not m.get("skill", false)
 
 func _start_skill(i: int, sim) -> void:
 	var m: Dictionary = skills[i]
