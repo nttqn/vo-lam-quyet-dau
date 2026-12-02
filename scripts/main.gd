@@ -554,6 +554,9 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 			var lines := ["Ai đi Phó Bản cấp 30 không?", "Nga Mi đánh Tháp tầng 40 khó quá", "Mới lên +12 vũ khí, đỏ như lửa luôn!", "đm thua hoài", "Vovinam mở bằng cách nào vậy mọi người?", "Đánh boss vùng 3 xong là mở phái ẩn đó bạn", "Tỉ Võ tuần này ai top 1 vậy, lực chiến cao ghê", "Chúc mọi người buổi tối vui vẻ, luyện công thuận lợi nha"]
 			for n in lines.size():
 				cs.fake_msgs.append({"_id": "f%d" % n, "uid": "me" if n == 2 else "u%d" % n, "name": Game.hero.name if n == 2 else names[n % names.size()], "sect": Game.hero.sect if n == 2 else Sects.IDS[n % 6], "level": 12 + n * 5, "text": Chat.censor(lines[n]), "at": "2026-11-18T%02d:%02d:00Z" % [6 + n / 3, (n * 7) % 60]})
+			if "--quick" in args:   # Chat nhanh: a quick line from someone (shown in --lang) + the panel open
+				cs.fake_msgs.append({"_id": "fq", "uid": "u9", "name": "Bạch Vân", "sect": "nga_mi", "level": 33, "text": "Đi đánh Boss Thế Giới không?", "at": "2026-11-18T09:40:00Z"})
+				(func(): cs.ui.add_child(cs._quick_panel())).call_deferred()
 			Cloud.uid = "me"
 			Game.goto(cs)
 		"rank": Game.goto(RankScreen.new())

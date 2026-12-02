@@ -12,13 +12,15 @@ Cùng một nội dung cho Google Play và App Store.
 • Con Đường Tông Sư (cấp 10–30): sáu chương mục tiêu, mỗi việc một phần thưởng, mỗi chương một rương.
 • Lần đầu vào Phó Bản: đối thủ yếu hơn, thưởng thêm nguyên liệu rèn.
 • Nga Mi mạnh hơn ở cấp thấp.
+• Chat nhanh: biểu tượng cảm xúc và câu soạn sẵn, hiện bằng ngôn ngữ của người đọc.
 
 **en-US / English (U.S.)**
-• Meridians (level 20+): open eight meridians for permanent stats. Open 4 for Lesser Circulation, all 8 for Greater Circulation.
+• Meridians (level 20+): open eight meridians for permanent stats; open 4 for Lesser Circulation, all 8 for Greater.
 • True Qi Pills drop in Dungeons from Đại Thành, the World Boss and the Trial Tower.
 • Path of the Grandmaster (levels 10–30): six chapters of goals, a reward for every task, a chest for every chapter.
 • Your first Dungeon run is easier and gives extra forge materials.
 • Emei is stronger at low levels.
+• Quick chat: emotes and ready-made lines, shown in each reader's language.
 
 **zh-TW / Chinese (Traditional)**
 • 經脈（20 級起）：打通八脈，永久提升屬性。打通 4 脈達成小周天，全部 8 脈達成大周天。
@@ -26,6 +28,7 @@ Cùng một nội dung cho Google Play và App Store.
 • 宗師之路（10–30 級）：六章目標，每項任務有獎勵，每章有寶箱。
 • 首次挑戰副本：對手較弱，並額外贈送鍛造材料。
 • 峨嵋低等級時更強。
+• 快捷聊天：表情與常用語，以讀者的語言顯示。
 
 **ko-KR / Korean**
 • 경맥 (레벨 20부터): 팔맥을 개통해 능력치를 영구히 올리세요. 4맥은 소주천, 8맥 모두는 대주천.
@@ -33,6 +36,7 @@ Cùng một nội dung cho Google Play và App Store.
 • 종사의 길 (레벨 10–30): 6개 장의 목표, 과제마다 보상, 장마다 상자.
 • 첫 던전 도전은 상대가 약하고 단련 재료를 추가로 줍니다.
 • 아미파가 낮은 레벨에서 더 강해졌습니다.
+• 빠른 채팅: 이모티콘과 정해진 문구, 읽는 사람의 언어로 표시.
 
 ## 1.7.0 (22)
 

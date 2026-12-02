@@ -47,6 +47,7 @@ func _ready() -> void:
 	_edit.add_theme_stylebox_override("normal", UI.box(Color(0.14, 0.11, 0.1), UI.GOLD_D, 2, 10, 6))
 	_edit.add_theme_stylebox_override("focus", UI.box(Color(0.16, 0.12, 0.1), UI.GOLD, 2, 10, 6))
 	_edit.text_submitted.connect(func(_t): _do_send())
+	row.add_child(_smile_button())
 	row.add_child(_edit)
 	_send = UI.gold_button("Gửi", _do_send, 22, 110)
 	_send.custom_minimum_size.y = 52
@@ -174,7 +175,7 @@ func _msg_row(m: Dictionary) -> Control:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
 	head.add_child(UI.label(Chat.clock(str(m.get("at", ""))), 14, Color(0.6, 0.58, 0.54)))
-	var t := UI.label(str(m.get("text", "")), 19, UI.PAPER)
+	var t := UI.label(QuickChat.shown(str(m.get("text", ""))), 19, UI.PAPER)
 	t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # what players wrote stays as written
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
@@ -194,16 +195,18 @@ func _msg_row(m: Dictionary) -> Control:
 	return p
 
 # ------------------------------------------------------------------ send
-func _do_send() -> void:
+## line: a Chat nhanh line sent at once (the box keeps what was typed).
+func _do_send(line := "") -> void:
 	if _send.disabled:
 		return
-	var txt := _edit.text
+	var txt := line if line != "" else _edit.text
 	if Chat.clean(txt) == "":
 		return
 	if not fake_msgs.is_empty():
 		_msgs.append({"_id": "local%d" % _msgs.size(), "uid": Cloud.uid, "name": Game.hero.name, "sect": Game.hero.sect,
 			"level": Game.hero.level, "text": Chat.clean(txt), "at": Time.get_datetime_string_from_system(true) + "Z"})
-		_edit.text = ""
+		if line == "":
+			_edit.text = ""
 		_render()
 		_scroll_end.call_deferred()
 		return
@@ -215,7 +218,8 @@ func _do_send() -> void:
 	_status.text = err
 	if err == "":
 		Game.sfx("click")
-		_edit.text = ""
+		if line == "":
+			_edit.text = ""
 		_edit.release_focus()
 		DisplayServer.virtual_keyboard_hide()
 		await _poll()
@@ -292,7 +296,7 @@ func _actions(m: Dictionary, me: bool) -> Control:
 	var mv := _modal(Chat.safe_name(m.get("name", "?")))
 	var root: Control = mv[0]
 	var v: VBoxContainer = mv[1]
-	var t := UI.label("“%s”" % str(m.get("text", "")), 18, Color(0.85, 0.82, 0.75))
+	var t := UI.label("“%s”" % QuickChat.shown(str(m.get("text", ""))), 18, Color(0.85, 0.82, 0.75))
 	t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
@@ -319,6 +323,68 @@ func _actions(m: Dictionary, me: bool) -> Control:
 			_refresh_unblock()
 			_render(), 22))
 	v.add_child(UI.gold_button("Đóng", root.queue_free, 22))
+	return root
+
+# ------------------------------------------------------------ chat nhanh
+## The smiley left of the box (as in Kiếm Hiệp): opens Chat nhanh.
+func _smile_button() -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(52, 52)
+	b.tooltip_text = "Chat nhanh"
+	b.add_theme_stylebox_override("normal", UI.box(Color(0.14, 0.09, 0.08), UI.GOLD_D, 2, 10, 0))
+	b.add_theme_stylebox_override("hover", UI.box(Color(0.2, 0.12, 0.1), UI.GOLD, 2, 10, 0))
+	b.add_theme_stylebox_override("pressed", UI.box(Color(0.1, 0.06, 0.05), UI.GOLD, 2, 10, 0))
+	var face := Control.new()
+	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.draw.connect(func():
+		var c := face.size * 0.5
+		var r := minf(face.size.x, face.size.y) * 0.3
+		var col := UI.GOLD.lightened(0.15)
+		face.draw_arc(c, r, 0, TAU, 40, col, 2.5, true)
+		face.draw_circle(c + Vector2(-r * 0.36, -r * 0.25), r * 0.12, col)
+		face.draw_circle(c + Vector2(r * 0.36, -r * 0.25), r * 0.12, col)
+		face.draw_arc(c + Vector2(0, r * 0.05), r * 0.52, deg_to_rad(25), deg_to_rad(155), 16, col, 2.5, true))
+	b.add_child(face)
+	b.pressed.connect(func():
+		Game.sfx("click")
+		ui.add_child(_quick_panel()))
+	return b
+
+func _quick_panel() -> Control:
+	var mv := _modal("Chat nhanh", 980)
+	var root: Control = mv[0]
+	var v: VBoxContainer = mv[1]
+	v.add_child(UI.label("Câu chat nhanh hiện bằng ngôn ngữ của người đọc.", 17, Color(0.82, 0.78, 0.7)))
+	var em := HFlowContainer.new()
+	em.add_theme_constant_override("h_separation", 6)
+	v.add_child(em)
+	for e in QuickChat.EMOTES:
+		var eb := UI.button(e, func():
+			root.queue_free()
+			if _edit.editable and _edit.text.length() + e.length() <= Chat.MAX_LEN:
+				_edit.insert_text_at_caret(e)
+				_edit.grab_focus(), 28, 66)
+		eb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		eb.custom_minimum_size.y = 58
+		eb.disabled = not _edit.editable
+		em.add_child(eb)
+	var fl := HFlowContainer.new()
+	fl.add_theme_constant_override("h_separation", 8)
+	fl.add_theme_constant_override("v_separation", 8)
+	v.add_child(fl)
+	for p in QuickChat.PHRASES:
+		var pb := UI.button(p, func():
+			root.queue_free()
+			_do_send(p), 18, 0)
+		pb.custom_minimum_size.y = 48
+		pb.disabled = _send.disabled
+		fl.add_child(pb)
+	if _send.disabled:
+		var why := UI.label(_edit.placeholder_text if not _edit.editable else "Đợi hết thời gian chờ để gửi tiếp.", 16, Color(1, 0.7, 0.5))
+		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(why)
+	v.add_child(UI.button("Đóng", root.queue_free, 20, 0))
 	return root
 
 func back() -> void:
