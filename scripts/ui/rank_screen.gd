@@ -27,6 +27,9 @@ var _next := {}             # last row of a full page: "Xem thêm" continues aft
 var _place := -1            # the player's place on this board (-1 unknown / hidden)
 var _busy := false
 var _footer: Control
+## Top page of each board from the last visit this session: shown at once on
+## the next visit while the fresh one loads (1.8.0).
+static var _cache := {}
 
 func _ready() -> void:
 	_init_ui("")
@@ -119,15 +122,30 @@ func _show(board: String) -> void:
 		_mine.text = "Cần kết nối mạng để xem bảng xếp hạng."
 		return
 	_mine.text = "Đang tải…"
-	var rows: Array = await _page(board, {})
+	var h := Game.hero
+	var cached: Array = _cache.get(board, []) if fake_rows.is_empty() else []
+	if not cached.is_empty():
+		_add_rows(cached)
+	# the page and the player's place load side by side
+	var my_v := Ranks.value(h, board) if not h.is_empty() else 0
+	var count := func():
+		if h.is_empty():
+			return -1
+		return await _count_above(board, my_v)
+	var got := await _both(func(): return await _page(board, {}), count)
 	if not is_inside_tree() or req != _req:
 		return
-	var h := Game.hero
+	var rows: Array = got[0] if got[0] is Array else []
+	if rows.is_empty() and not cached.is_empty():
+		rows = cached   # offline or an error: keep what was shown
+	elif not rows.is_empty() and fake_rows.is_empty():
+		_cache[board] = rows
+	if not cached.is_empty():
+		_clear_list()
+		_rows = []
+		_next = {}
 	if not h.is_empty():
-		var my_v := Ranks.value(h, board)
-		var above := await _count_above(board, my_v)
-		if not is_inside_tree() or req != _req:
-			return
+		var above: int = int(got[1]) if got[1] != null else -1
 		_place = -1 if above < 0 or Ranks.hidden() else above + 1
 		_mine.text = L.f("%s: %s%d%s", [str(h.name), UNIT[board], my_v, (L.f("  ·  hạng %d", (above + 1))) if above >= 0 else ""])
 		if Ban.active():
@@ -221,10 +239,23 @@ func _around_rows(board: String, v: int) -> Array:
 		var up := all.filter(func(r): return int(r.get(board, 0)) > v)
 		var down := all.filter(func(r): return int(r.get(board, 0)) <= v)
 		return [up.slice(maxi(0, up.size() - SPAN)), down.slice(0, SPAN + 1)]
-	var hi: Array = await Cloud.query(Ranks.COLLECTION, board, SPAN, v + 1, null, true)
+	var got := await _both(func(): return await Cloud.query(Ranks.COLLECTION, board, SPAN, v + 1, null, true),
+		func(): return await Cloud.query(Ranks.COLLECTION, board, SPAN + 1, null, v))
+	var hi: Array = got[0]
 	hi.reverse()
-	var lo: Array = await Cloud.query(Ranks.COLLECTION, board, SPAN + 1, null, v)
-	return [hi, lo]
+	return [hi, got[1]]
+
+## Runs two loads at once: [result of a, result of b].
+static func _both(a: Callable, b: Callable) -> Array:
+	var out := [null, null, 0]
+	var run := func(i: int, c: Callable) -> void:
+		out[i] = await c.call()
+		out[2] += 1
+	run.call(0, a)
+	run.call(1, b)
+	while int(out[2]) < 2:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	return out
 
 func _count_above(board: String, v: int) -> int:
 	if not fake_rows.is_empty():
@@ -300,7 +331,7 @@ func _row(r: Dictionary, place: int, me: bool) -> Control:
 	var row := UI.hbox(12)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	p.add_child(row)
-	var rk := UI.label("%d" % place, 24 if place < 1000 else 19, MEDAL[place - 1] if top else UI.PAPER, UI.title)
+	var rk := UI.label("%d" % place, 28 if place < 1000 else 22, MEDAL[place - 1] if top else UI.PAPER, UI.title)
 	rk.custom_minimum_size.x = 64
 	rk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(rk)
@@ -308,23 +339,23 @@ func _row(r: Dictionary, place: int, me: bool) -> Control:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(info)
-	var nm := UI.label(Chat.safe_name(r.get("name", "?")), 20, Color(0.6, 1, 0.6) if me else UI.GOLD, UI.bold)
+	var nm := UI.label(Chat.safe_name(r.get("name", "?")), 24, Color(0.6, 1, 0.6) if me else UI.GOLD, UI.bold)
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	info.add_child(nm)
 	var sub := UI.hbox(10)
 	sub.mouse_filter = Control.MOUSE_FILTER_PASS
 	info.add_child(sub)
-	sub.add_child(UI.label(L.f("%s  ·  Cấp %d", [Sects.get_sect(str(r.get("sect", "vo_dang"))).name, int(r.get("level", 1))]), 15, Color(0.82, 0.8, 0.74)))
+	sub.add_child(UI.label(L.f("%s  ·  Cấp %d", [Sects.get_sect(str(r.get("sect", "vo_dang"))).name, int(r.get("level", 1))]), 19, Color(0.82, 0.8, 0.74)))
 	var tid := str(r.get("title", ""))
 	if Titles.LIST.has(tid):
-		sub.add_child(UI.label(L.f("« %s »", Titles.name_of(tid)), 15, Titles.color(tid), UI.bold))
+		sub.add_child(UI.label(L.f("« %s »", Titles.name_of(tid)), 19, Titles.color(tid), UI.bold))
 	var rl := str(r.get("lang", "vi"))
 	if rl != L.lang and L.TAGS.has(rl):   # a player from another language
-		var tg := UI.label(L.TAGS[rl], 13, Color(0.7, 0.85, 1.0), UI.bold)
+		var tg := UI.label(L.TAGS[rl], 16, Color(0.7, 0.85, 1.0), UI.bold)
 		tg.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		sub.add_child(tg)
-	row.add_child(UI.label(L.f("%s%d", [UNIT[_board], int(r.get(_board, 0))]), 22, UI.PAPER, UI.bold))
+	row.add_child(UI.label(L.f("%s%d", [UNIT[_board], int(r.get(_board, 0))]), 26, UI.PAPER, UI.bold))
 	# tap a row: the player's card (ProfilePanel); PASS keeps swipes scrolling
 	var b := Button.new()
 	b.flat = true

@@ -33,6 +33,10 @@ var _token_exp := 0.0
 var _ut := {}              # str(slot) -> updateTime last read/written by this device
 var _dirty := {}           # slot -> true, waiting for upload
 var _timer: Timer
+## HTTPRequest on its own thread (1.8.0). Unthreaded, a request only moves on
+## each drawn frame, and menus run at 30 FPS on phones: every TLS handshake
+## step and read waited for the next frame (tools: -- --nettest).
+var threads := true
 
 func _ready() -> void:
 	var cfg = _read_json(CONFIG_PATH)
@@ -42,7 +46,7 @@ func _ready() -> void:
 		google_client_id = str(cfg.get("google_client_id", ""))
 	# test hooks (--flowtest, --fighttest, …) must never touch real cloud saves
 	var args := OS.get_cmdline_user_args()
-	if not args.is_empty() and not "--cloudtest" in args and not "--chattest" in args:
+	if not args.is_empty() and not "--cloudtest" in args and not "--chattest" in args and not "--nettest" in args:
 		api_key = ""
 	var st = _read_json(STATE_PATH)
 	if st is Dictionary:
@@ -74,6 +78,7 @@ func sync_time() -> void:
 		return
 	var h := HTTPRequest.new()
 	h.timeout = 10.0
+	h.use_threads = threads
 	add_child(h)
 	if h.request("https://www.google.com/generate_204") != OK:
 		h.queue_free()
@@ -767,6 +772,7 @@ func _doc_url(slot: int) -> String:
 func _req(method: int, url: String, body := "", auth := false, form := false) -> Dictionary:
 	var h := HTTPRequest.new()
 	h.timeout = 15.0
+	h.use_threads = threads
 	add_child(h)
 	var headers := PackedStringArray(["Content-Type: " + ("application/x-www-form-urlencoded" if form else "application/json")])
 	if auth:

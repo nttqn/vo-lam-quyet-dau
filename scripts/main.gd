@@ -150,6 +150,9 @@ func _ready() -> void:
 	if "--dgtest" in args:
 		_dg_test()
 		return
+	if "--nettest" in args:
+		_net_test()
+		return
 	if "--replaytest" in args:
 		_replay_test(0, 0)
 		return
@@ -701,6 +704,45 @@ func _rank_live_test() -> void:
 	var up: Array = await Cloud.query(Ranks.COLLECTION, "power", 2, v + 1, null, true)
 	var dn: Array = await Cloud.query(Ranks.COLLECTION, "power", 2, null, v)
 	print("LIVE around v=%d up(asc)=%s down=%s above=%d err=%s" % [v, ids.call(up), ids.call(dn), await Cloud.count_above(Ranks.COLLECTION, "power", v), Cloud.last_error])
+	get_tree().quit()
+
+## -- --nettest: how long the rank board and the chat take to load (reads the
+## live server with this computer's saved guest account), threaded or not, at
+## the phone menu rate (30 FPS) and 60. Each case starts with a token refresh,
+## as after a launch.
+func _net_test() -> void:
+	Game.slot = 2
+	Game.hero = Hero.create("Đo Mạng", "vo_dang")
+	for fps in [30, 60]:
+		for th in [false, true]:
+			Engine.max_fps = fps
+			Cloud.threads = th
+			Cloud._id_token = ""
+			var t0 := Time.get_ticks_msec()
+			await Cloud._ensure_token()
+			var t1 := Time.get_ticks_msec()
+			var rows: Array = await Cloud.query(Ranks.COLLECTION, "power", 50)
+			var t2 := Time.get_ticks_msec()
+			await Cloud.count_above(Ranks.COLLECTION, "power", 3000)
+			var t3 := Time.get_ticks_msec()
+			var msgs = await Chat.load_latest()
+			var t4 := Time.get_ticks_msec()
+			print("NETTEST fps %d threads %s: token %d ms, rank page %d ms (%d rows), count %d ms, chat %d ms (%d msgs)" % [fps, th, t1 - t0, t2 - t1, rows.size(), t3 - t2, t4 - t3, (msgs as Array).size() if msgs is Array else -1])
+	# the real screen at the phone menu rate: first visit, then a cached one
+	Engine.max_fps = 30
+	Cloud.threads = true
+	for visit in 2:
+		var t := Time.get_ticks_msec()
+		var rs := RankScreen.new()
+		Game.goto(rs)
+		var first_rows := -1
+		while is_instance_valid(rs) and rs._mine.text == L.t("Đang tải…") or (is_instance_valid(rs) and rs._mine.text == "Đang tải…"):
+			if first_rows < 0 and rs._rows.size() > 0:
+				first_rows = Time.get_ticks_msec() - t
+			await get_tree().process_frame
+			if Time.get_ticks_msec() - t > 20000:
+				break
+		print("NETTEST rank screen visit %d: rows on screen after %d ms, fully loaded after %d ms (%d rows)" % [visit + 1, first_rows if first_rows >= 0 else Time.get_ticks_msec() - t, Time.get_ticks_msec() - t, rs._rows.size()])
 	get_tree().quit()
 
 ## -- --dgtest: 1.8.0 in-game path (needs the Game autoload): the first Phó Bản

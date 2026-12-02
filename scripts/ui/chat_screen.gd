@@ -16,6 +16,9 @@ var _unblock: Button
 var _timer: Timer
 var _polling := false
 var _st := {}
+## Messages from the last visit this session, per room: shown at once on the
+## next visit, then only newer ones are fetched (1.8.0).
+static var _cache := {}
 
 func _ready() -> void:
 	_init_ui("")
@@ -102,6 +105,13 @@ func _start() -> void:
 	if not Cloud.enabled():
 		_status.text = "Cần kết nối mạng để dùng Kênh Thế Giới."
 		return
+	var cached: Array = _cache.get(Chat.coll(), [])
+	if not cached.is_empty():
+		_msgs = cached.duplicate()
+		_render()
+		_timer.start()
+		_poll()   # only what is newer than the last cached message
+		return
 	_status.text = "Đang tải…"
 	var rows = await Chat.load_latest()
 	if not is_inside_tree():
@@ -143,6 +153,8 @@ func _poll() -> void:
 
 # ------------------------------------------------------------------ list
 func _render() -> void:
+	if fake_msgs.is_empty():
+		_cache[Chat.coll()] = _msgs.duplicate()
 	var at_bottom := _sc.scroll_vertical >= int(_sc.get_v_scroll_bar().max_value - _sc.size.y - 40)
 	for c in _list.get_children():
 		c.queue_free()
