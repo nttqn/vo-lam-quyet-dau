@@ -2,6 +2,38 @@
 
 Play: ≤ 500 ký tự mỗi ngôn ngữ. App Store: ô "What's New in This Version" của từng localization.
 
+## 1.8.0 (23)
+
+Cùng một nội dung cho Google Play và App Store.
+
+**vi-VN / Vietnamese**
+• Kinh Mạch (từ cấp 20): đả thông tám mạch, tăng chỉ số vĩnh viễn. Đủ 4 mạch đạt Tiểu Chu Thiên, đủ 8 mạch đạt Đại Chu Thiên.
+• Chân Khí Đan: rơi ở Phó Bản từ Đại Thành, Boss Thế Giới và Tháp Thí Luyện.
+• Con Đường Tông Sư (cấp 10–30): sáu chương mục tiêu, mỗi việc một phần thưởng, mỗi chương một rương.
+• Lần đầu vào Phó Bản: đối thủ yếu hơn, thưởng thêm nguyên liệu rèn.
+• Nga Mi mạnh hơn ở cấp thấp.
+
+**en-US / English (U.S.)**
+• Meridians (level 20+): open eight meridians for permanent stats. Open 4 for Lesser Circulation, all 8 for Greater Circulation.
+• True Qi Pills drop in Dungeons from Đại Thành, the World Boss and the Trial Tower.
+• Path of the Grandmaster (levels 10–30): six chapters of goals, a reward for every task, a chest for every chapter.
+• Your first Dungeon run is easier and gives extra forge materials.
+• Emei is stronger at low levels.
+
+**zh-TW / Chinese (Traditional)**
+• 經脈（20 級起）：打通八脈，永久提升屬性。打通 4 脈達成小周天，全部 8 脈達成大周天。
+• 真氣丹：於大成以上副本、世界首領、試煉塔掉落。
+• 宗師之路（10–30 級）：六章目標，每項任務有獎勵，每章有寶箱。
+• 首次挑戰副本：對手較弱，並額外贈送鍛造材料。
+• 峨嵋低等級時更強。
+
+**ko-KR / Korean**
+• 경맥 (레벨 20부터): 팔맥을 개통해 능력치를 영구히 올리세요. 4맥은 소주천, 8맥 모두는 대주천.
+• 진기단: 대성 이상 던전, 월드 보스, 시련의 탑에서 획득.
+• 종사의 길 (레벨 10–30): 6개 장의 목표, 과제마다 보상, 장마다 상자.
+• 첫 던전 도전은 상대가 약하고 단련 재료를 추가로 줍니다.
+• 아미파가 낮은 레벨에서 더 강해졌습니다.
+
 ## 1.7.0 (22)
 
 Cùng một nội dung cho Google Play và App Store.

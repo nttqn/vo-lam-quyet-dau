@@ -96,7 +96,7 @@ func _build() -> void:
 	var gl := UI.label(L.f("Vàng %s  ·  Ngọc %d", [UI.fmt(h.gold), int(h.jade)]), 20, UI.GOLD, UI.bold)
 	gl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_wallet.add_child(gl)
-	for id in Mats.IDS:
+	for id in Mats.FORGE:
 		_wallet.add_child(Mats.chip(h, id, -1, 32))
 	_build_left(it)
 	_clear(_right)

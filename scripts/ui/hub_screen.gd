@@ -214,7 +214,11 @@ func _left(h: Dictionary) -> void:
 				Game.goto(MapScreen.new()), 78, 18)
 		col.add_child(kb)
 		_glow(kb)
-	if Path7.active(h):
+	# Hành Trình 7 Ngày and Con Đường Tông Sư share one slot (four tiles ran
+	# into the header): the 7 days while they have something to collect or
+	# the Tông Sư road is not open, else the road.
+	var ts_on := TongSu.active(h) and (not Path7.active(h) or Path7.pending(h) <= 0)
+	if Path7.active(h) and not ts_on:
 		var pn := Path7.pending(h)
 		var pd := int(Path7.state(h).n)
 		var tmr := pn <= 0 and pd < Path7.DAYS   # nothing to collect: show what tomorrow opens
@@ -234,6 +238,13 @@ func _left(h: Dictionary) -> void:
 		col.add_child(pt)
 		if pn > 0:
 			_glow(pt)
+	if ts_on:
+		var tn := TongSu.pending(h)
+		var tt := _tile("Con Đường Tông Sư", TongSu.summary(h), "tongsu", Color(0.55, 0.3, 0.12),
+			func(): Game.goto(TongSuScreen.new()), 78, 18)
+		col.add_child(tt)
+		if tn > 0:
+			_glow(tt)
 	var mp := MonPhai.ensure(h)
 	var msub := L.f("Cấp %d mở", 5)
 	var mopen := Unlock.open(h, "monphai")
@@ -416,7 +427,7 @@ func _dock(h: Dictionary, _s: Dictionary) -> void:
 	bar.add_child(row)
 	var dq := Daily.pending(h) + Achieve.pending(h)
 	var items := [
-		["Nhân Vật", "hero", int(h.free_pts), Color(0.75, 0.3, 0.2), func(): Game.goto(CharacterScreen.new())],
+		["Nhân Vật", "hero", int(h.free_pts) + KinhMach.ready_count(h), Color(0.75, 0.3, 0.2), func(): Game.goto(CharacterScreen.new())],
 		["Võ Công", "skill", int(h.skill_pts), Color(0.2, 0.45, 0.75), func(): Game.goto(SkillScreen.new())],
 		["Trang Bị", "gear", 0, Color(0.55, 0.5, 0.45), func(): Game.goto(GearScreen.new(false))],
 		["Tiệm Binh Khí", "shop", 0, Color(0.75, 0.55, 0.15), func(): Game.goto(GearScreen.new(true))],

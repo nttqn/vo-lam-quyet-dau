@@ -15,10 +15,14 @@
 //   restore_done
 //   restore_failed  code, msg
 //
+// request_review() asks for an App Store rating (SKStoreReviewController, 1.8.0);
+// iOS decides whether the card really shows (at most 3 times a year).
+//
 // Built by build.sh on the iOS CI runner only (static library in an xcframework).
 
 #import <Foundation/Foundation.h>
 #import <StoreKit/StoreKit.h>
+#import <UIKit/UIKit.h>
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/object.hpp>
@@ -32,6 +36,7 @@
 // static library: tell the app's linker to pull these frameworks in
 __asm__(".linker_option \"-framework\", \"StoreKit\"");
 __asm__(".linker_option \"-framework\", \"Foundation\"");
+__asm__(".linker_option \"-framework\", \"UIKit\"");
 
 using namespace godot;
 
@@ -64,6 +69,7 @@ public:
 	void purchase(const String &id);
 	void restore();
 	void finish(const String &tid);
+	void request_review();
 
 	Array take_events() {
 		Array out = events;
@@ -233,6 +239,21 @@ void VLStoreKit::finish(const String &tid) {
 	}
 }
 
+void VLStoreKit::request_review() {
+	dispatch_async(dispatch_get_main_queue(), ^{
+		UIWindowScene *scene = nil;
+		for (UIScene *s in [UIApplication sharedApplication].connectedScenes) {
+			if ([s isKindOfClass:[UIWindowScene class]] && s.activationState == UISceneActivationStateForegroundActive) {
+				scene = (UIWindowScene *)s;
+				break;
+			}
+		}
+		if (scene != nil) {
+			[SKStoreReviewController requestReviewInScene:scene];
+		}
+	});
+}
+
 void VLStoreKit::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("can_pay"), &VLStoreKit::can_pay);
 	ClassDB::bind_method(D_METHOD("request_products", "ids"), &VLStoreKit::request_products);
@@ -240,6 +261,7 @@ void VLStoreKit::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("restore"), &VLStoreKit::restore);
 	ClassDB::bind_method(D_METHOD("finish", "tid"), &VLStoreKit::finish);
 	ClassDB::bind_method(D_METHOD("take_events"), &VLStoreKit::take_events);
+	ClassDB::bind_method(D_METHOD("request_review"), &VLStoreKit::request_review);
 	ADD_SIGNAL(MethodInfo("event"));
 }
 

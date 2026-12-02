@@ -147,6 +147,9 @@ func _ready() -> void:
 	if "--unlocktest" in args:
 		_unlock_test()
 		return
+	if "--dgtest" in args:
+		_dg_test()
+		return
 	if "--replaytest" in args:
 		_replay_test(0, 0)
 		return
@@ -334,6 +337,33 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 			Game.hero.path7 = {"n": int(_arg(args, "--day=", "3")), "day": Daily.today(), "got": ["0_0", "0_2"], "box": [], "skills": 9, "wboss": 0}
 			Game.goto(Path7Screen.new())
 		"songhung": Game.goto(SongHungScreen.new(int(_arg(args, "--f=", "1"))))
+		"tongsu", "km", "dgfirst", "kmhub":   # 1.8.0: --lv=n --km=a,b,.. --dan=n --ts=chests opened
+			Game.hero.level = int(_arg(args, "--lv=", "24"))
+			Game.hero.exp = 0
+			Mats.give(Game.hero, {"dan": int(_arg(args, "--dan=", "40")), "iron": 60})
+			Game.hero.gold = 52000
+			var kl := _arg(args, "--km=", "")
+			if kl != "":
+				Game.hero.km = Array(kl.split(",")).map(func(x): return int(x))
+				KinhMach.sanitize(Game.hero)
+			var nts := int(_arg(args, "--ts=", "2"))
+			var tss := TongSu.state(Game.hero)
+			for c in nts:
+				tss.box.append(c)
+				for t in 4:
+					tss.got.append("%d_%d" % [c, t])
+			tss.got.append("%d_0" % nts)
+			tss.dg = 4
+			Game.hero.dungeon = {"best": {"mine": 2} if screen != "dgfirst" else {}}
+			Game.hero.opened = ["tongsu", "km"]
+			match screen:
+				"tongsu": Game.goto(TongSuScreen.new())
+				"km": Game.goto(KinhMachScreen.new())
+				"dgfirst": Game.goto(DungeonScreen.new())
+				"kmhub":
+					Game.hero.gen = 0
+					Titles.refresh(Game.hero)
+					Game.goto(HubScreen.new())
 		"lost":    # Sư Phụ Chỉ Điểm + Quyết Chí
 			Game.hero.free_pts = int(_arg(args, "--pts=", "8"))
 			Game.hero.grit = {"id": "1_3", "n": 2}
@@ -669,6 +699,41 @@ func _rank_live_test() -> void:
 	var dn: Array = await Cloud.query(Ranks.COLLECTION, "power", 2, null, v)
 	print("LIVE around v=%d up(asc)=%s down=%s above=%d err=%s" % [v, ids.call(up), ids.call(dn), await Cloud.count_above(Ranks.COLLECTION, "power", v), Cloud.last_error])
 	get_tree().quit()
+
+## -- --dgtest: 1.8.0 in-game path (needs the Game autoload): the first Phó Bản
+## clear pays the bonus and counts for Con Đường Tông Sư, claims pay through
+## Flow._grant, Kinh Mạch raises, the screens build.
+func _dg_test() -> void:
+	var ok := true
+	Game.slot = 2
+	Game.autoplay = true
+	var h := Hero.create("Kiểm Thử", "duong_mon")
+	Game.hero = h
+	h.level = 12
+	var iron := Mats.count(h, "iron")
+	Flow._dungeon_done(0, 0, Dungeon.FIGHTS - 1, {"won": true, "hp_left": 0.5, "skills": 0, "max_combo": 3, "seconds": 30, "perfect": false})
+	await get_tree().process_frame
+	ok = _check("first clear counted", int(TongSu.state(h).dg) == 1 and Dungeon.best(h, 0) == 0) and ok
+	ok = _check("first clear bonus", Mats.count(h, "iron") >= iron + int(Dungeon.FIRST_BONUS.iron) + Dungeon.main_amount("iron", 0) and Mats.count(h, "star") >= 2) and ok
+	var g0 := int(h.gold)
+	var rw := TongSu.claim(h, 0, 3)   # Đạt cấp 12
+	ok = _check("tông sư claim pays", not rw.is_empty() and int(h.gold) > g0) and ok
+	ok = _check("tông sư claim once", TongSu.claim(h, 0, 3).is_empty()) and ok
+	Flow.sweep_dungeon(0, 0)
+	ok = _check("sweep counted", int(TongSu.state(h).dg) == 2) and ok
+	h.level = 20
+	Mats.give(h, {"dan": 10})
+	h.gold = 5000
+	ok = _check("kinh mạch opens", KinhMach.raise(h, 0) and KinhMach.level(h, 0) == 1) and ok
+	Game.goto(TongSuScreen.new())
+	await get_tree().process_frame
+	Game.goto(KinhMachScreen.new())
+	await get_tree().process_frame
+	Game.goto(CharacterScreen.new())
+	await get_tree().process_frame
+	ok = _check("screens build", Game._current is CharacterScreen) and ok
+	print("BACKTEST ", "ALL PASS" if ok else "FAILED")
+	get_tree().quit(0 if ok else 1)
 
 ## -- --unlocktest: 1.7.0 skills / step-by-step hub / old saves.
 func _unlock_test() -> void:

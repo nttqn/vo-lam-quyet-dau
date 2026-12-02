@@ -1,14 +1,18 @@
 class_name Review
 extends RefCounted
-## Play in-app review (1.5.0, Android only: VLReview in the VLGoogleAuth AAR).
+## In-app rating: Play in-app review (1.5.0, VLReview in the VLGoogleAuth AAR)
+## and, from 1.8.0, the App Store card (VLStoreKit.request_review, iOS).
 ## The Play rating came mostly from players whose phones lagged; players who
 ## enjoy the game never got asked. Asked after a won fight once the hero has
 ## 10 wins, is at least a day old and the fight ran smoothly (Perf.ran_well),
 ## at most twice per phone, 60 days apart. Play decides whether the card
 ## really shows (it has its own quota), so this never says anything itself.
-## Silent no-op on desktop and iOS.
+## 1.8.0 also asks at happy moments outside fights (Con Đường Tông Sư chest,
+## Tiểu / Đại Chu Thiên) with the same limits. Silent no-op on desktop and on
+## iOS builds without the StoreKit extension.
 
 const _PLUGIN := "VLReview"
+const _IOS := "VLStoreKit"
 const WINS := 10
 const MAX_ASKS := 2
 const GAP_S := 60 * 86400
@@ -21,6 +25,8 @@ static func _plugin() -> Object:
 		_looked = true
 		if Engine.has_singleton(_PLUGIN):
 			_p = Engine.get_singleton(_PLUGIN)
+		elif Engine.has_singleton(_IOS) and Engine.get_singleton(_IOS).has_method("request_review"):
+			_p = Engine.get_singleton(_IOS)
 	return _p
 
 static func due(h: Dictionary) -> bool:
@@ -42,4 +48,13 @@ static func ask() -> void:
 	Game.settings["review_t"] = Time.get_unix_time_from_system()
 	Game.save_settings()
 	Funnel.device("f_review_ask%d" % int(Game.settings.review_n))
-	p.request()
+	if p.has_method("request_review"):
+		p.request_review()
+	else:
+		p.request()
+
+## Asks shortly after a happy moment, if due.
+static func maybe(node: Node) -> void:
+	if not due(Game.hero) or not node.is_inside_tree():
+		return
+	node.get_tree().create_timer(1.5).timeout.connect(ask)

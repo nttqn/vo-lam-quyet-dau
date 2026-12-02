@@ -88,10 +88,16 @@ static func main_amount(mat: String, diff: int) -> int:
 		return 8 + 6 * diff
 	return 1 + int(diff * 0.6)
 
+## Chân Khí Đan per clear (Kinh Mạch, 1.8.0): from Đại Thành up.
+static func dan_amount(diff: int) -> int:
+	return maxi(0, diff - 1)
+
 ## Loot of one clear (fight or sweep). first = first clear of that difficulty.
 static func rewards(h: Dictionary, i: int, diff: int, first: bool, rng: RandomNumberGenerator) -> Dictionary:
 	var dg: Dictionary = LIST[i]
 	var mats := {dg.mat: main_amount(dg.mat, diff)}
+	if dan_amount(diff) > 0:
+		mats["dan"] = dan_amount(diff)
 	# a chance at something extra
 	var r := rng.randf()
 	if r < 0.12:
@@ -105,6 +111,24 @@ static func rewards(h: Dictionary, i: int, diff: int, first: bool, rng: RandomNu
 		mats[o] = int(mats.get(o, 0)) + maxi(1, main_amount(o, diff) / 3)
 	var lvl := foe_level(diff, FIGHTS - 1)
 	return {"mats": mats, "gold": 40 + 35 * diff, "exp": 30 + 12 * lvl, "jade": (5 + 2 * diff) if first else 0}
+
+## First run ever (1.8.0): only 11% of players had ever been in a Phó Bản.
+## Until the first clear the foes are softer, and that clear pays FIRST_BONUS.
+const FIRST_EASE := 0.82
+const FIRST_AI := 0.1
+const FIRST_BONUS := {"iron": 15, "star": 2, "wash": 1}
+
+static func never(h: Dictionary) -> bool:
+	for i in LIST.size():
+		if best(h, i) >= 0:
+			return false
+	return true
+
+## Softens an opponent side for the first run.
+static func ease_first(side: Dictionary) -> void:
+	for k in ["hp_max", "atk", "qi"]:
+		side.stats[k] = float(side.stats[k]) * FIRST_EASE
+	side.ai = maxf(0.1, float(side.get("ai", 0.3)) - FIRST_AI)
 
 ## Records a clear: spends an entry, raises best. Returns false with no entry.
 static func record_clear(h: Dictionary, i: int, diff: int) -> bool:

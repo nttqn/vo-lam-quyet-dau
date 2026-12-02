@@ -15,6 +15,7 @@ const KIMCHUNG_HP := 0.40       # Thiếu Lâm: below this hp share ...
 const KIMCHUNG_CUT := 0.10      # ... damage taken is cut by this
 const THAICUC_HEAL := 0.035     # Võ Đang: hp_max share healed per blocked hit
 const PHODO_REGEN := 0.004      # Nga Mi: hp_max share regained per second
+const PHODO_LOW := 0.003        # ... plus this much at level 10 and below, fading out by 40 (1.8.0: Nga Mi won 33–39% at 5–15)
 const PHODO_HIT := 0.03         # Nga Mi: hp_max share healed when a skill lands
 const DACAU_STEP := 0.05        # Cái Bang: damage bonus per hit already in the combo
 const DACAU_MAX := 0.25
@@ -212,7 +213,8 @@ func _physics(in0: Dictionary, in1: Dictionary) -> void:
 		_step_projs()
 		for ff in f:
 			if ff.sect.get("passive", "") == "pho_do" and not ff.dead and ff.hp > 0.0:
-				ff.hp = minf(ff.st.hp_max, ff.hp + ff.st.hp_max * PHODO_REGEN / 60.0)
+				var rg := PHODO_REGEN + PHODO_LOW * clampf((40.0 - float(ff.st.get("lv", 40))) / 30.0, 0.0, 1.0)
+				ff.hp = minf(ff.st.hp_max, ff.hp + ff.st.hp_max * rg / 60.0)
 
 func _separate(a: Fighter, b: Fighter) -> void:
 	if a.state in [Fighter.LYING, Fighter.KO] or b.state in [Fighter.LYING, Fighter.KO]:

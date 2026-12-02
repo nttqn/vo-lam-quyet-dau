@@ -82,9 +82,19 @@ func _build() -> void:
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_box.add_child(sp)
+	var brow := UI.hbox(12)
+	_box.add_child(brow)
+	var kn := KinhMach.ready_count(h)
+	var km_txt := L.f("Kinh Mạch (cấp %d mở)", KinhMach.MIN_LEVEL)
+	if KinhMach.unlocked(h):
+		km_txt = L.t("Kinh Mạch") + (L.f("  (%d sẵn sàng)", kn) if kn > 0 else L.f("  · %d tầng", KinhMach.total(h)))
+	var kb := UI.gold_button(km_txt, func(): Game.goto(KinhMachScreen.new()), 20) if kn > 0 else UI.button(km_txt, func(): Game.goto(KinhMachScreen.new()), 20)
+	kb.disabled = not KinhMach.unlocked(h)
+	kb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brow.add_child(kb)
 	var rb := UI.button(L.f("Tẩy điểm (%d Ngọc)", RESET_COST), func(): confirm(L.f("Hoàn lại toàn bộ điểm tiềm năng với giá %d Ngọc?", RESET_COST), _reset), 20)
 	rb.disabled = int(h.jade) < RESET_COST
-	_box.add_child(rb)
+	brow.add_child(rb)
 
 func _add(k: String, n: int) -> void:
 	var h := Game.hero

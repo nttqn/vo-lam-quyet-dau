@@ -86,6 +86,7 @@ static func track_max(h: Dictionary, id: String, v: int) -> void:
 static func on_fight(h: Dictionary, mode: String, res: Dictionary) -> void:
 	Achieve.on_fight(h, mode, res)
 	Path7.on_fight(h, mode, res)
+	TongSu.on_fight(h, mode)
 	if mode != "train":
 		track(h, "fight")
 	track(h, "skill", int(res.get("skills", 0)))

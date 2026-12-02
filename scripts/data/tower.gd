@@ -55,6 +55,8 @@ static func mats(f: int) -> Dictionary:
 		m["charm"] = 1
 	if is_boss(f):
 		m["star"] = 2 + f / 30
+	if f >= 20 and f % 5 == 0:
+		m["dan"] = 2 + f / 25   # Kinh Mạch (1.8.0)
 	return m
 
 ## First-clear reward of floor f.

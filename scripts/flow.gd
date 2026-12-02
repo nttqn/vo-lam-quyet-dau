@@ -365,7 +365,12 @@ static func start_dungeon(i: int, diff: int, k := 0, hp := 1.0) -> void:
 	var h := Game.hero
 	if k == 0 and Dungeon.left(h) <= 0:
 		return
-	var cfg := {"p": Hero.side(h), "e": Dungeon.side(i, diff, k), "theme": Dungeon.LIST[i].theme,
+	var e := Dungeon.side(i, diff, k)
+	if Dungeon.never(h) and diff == 0:
+		Dungeon.ease_first(e)
+		if k == 0:
+			Funnel.device("f_dg_first")
+	var cfg := {"p": Hero.side(h), "e": e, "theme": Dungeon.LIST[i].theme,
 		"rounds": 1, "seed": randi(), "p_hp": clampf(hp, 0.05, 1.0), "mode": "dungeon"}
 	_launch(cfg, func(res: Dictionary): _dungeon_done(i, diff, k, res))
 
@@ -381,10 +386,15 @@ static func _dungeon_done(i: int, diff: int, k: int, res: Dictionary) -> void:
 			out.next_hp = minf(1.0, float(res.hp_left) + Dungeon.HEAL_BETWEEN)
 		else:
 			var first := diff > Dungeon.best(h, i)
+			var ever := Dungeon.never(h)
 			if Dungeon.record_clear(h, i, diff):
 				var rng := RandomNumberGenerator.new()
 				rng.randomize()
 				var rw := Dungeon.rewards(h, i, diff, first, rng)
+				if ever:
+					rw.mats = Mats.merge(rw.mats, Dungeon.FIRST_BONUS)
+					out.first_ever = true
+				TongSu.on_dungeon(h)
 				out.rewards = rw
 				out.levels = _grant(rw)
 				out.cleared = true
@@ -406,6 +416,7 @@ static func sweep_dungeon(i: int, diff: int) -> Dictionary:
 	rng.randomize()
 	var rw := Dungeon.rewards(h, i, diff, false, rng)
 	rw.exp = int(rw.exp * 0.5)
+	TongSu.on_dungeon(h)
 	rw["levels"] = _grant(rw)
 	rw["mp"] = _mp(h, MonPhai.PTS.sweep)
 	Daily.track(h, "dungeon")

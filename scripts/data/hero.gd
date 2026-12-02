@@ -118,6 +118,7 @@ static func sanitize(d: Dictionary) -> void:
 	for it in d.bag:
 		if it is Dictionary:
 			Items.sanitize(it)
+	KinhMach.sanitize(d)
 
 ## 1.2.3 raised the cap to 80: exp banked at the old cap of 60 carries over,
 ## at most BANK_LEVELS levels' worth. Later saves are untouched (exp at 60 is
@@ -207,7 +208,11 @@ static func tried(h: Dictionary, i: int, used: bool) -> void:
 		t.erase(k)
 
 static func stats(h: Dictionary) -> Dictionary:
-	return Build.stats(int(h.level), h.pts, sect(h), Items.total(h.gear))
+	var g := Items.total(h.gear)
+	KinhMach.add_flat(g, h)
+	var st := Build.stats(int(h.level), h.pts, sect(h), g)
+	KinhMach.apply_pct(st, h)
+	return st
 
 static func skill_scaled(m: Dictionary, lv: int, book := "") -> Dictionary:
 	var c := m.duplicate(true)

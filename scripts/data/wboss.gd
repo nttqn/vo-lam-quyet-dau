@@ -125,15 +125,17 @@ static func try_rewards(lvl: int, ratio: float, killed: bool) -> Dictionary:
 	if killed:
 		rw.mats["star"] = 1
 		rw.jade = 3
+	if lvl >= KinhMach.MIN_LEVEL:
+		rw.mats["dan"] = 2 if killed else 1
 	return rw
 
 ## [rank limit, label, rewards] — rank -1 = unknown (offline / hidden).
 const TIERS := [
-	[1, "Hạng 1", {"jade": 60, "mats": {"star": 3, "wash": 3, "charm": 1}}],
-	[3, "Hạng 2–3", {"jade": 40, "mats": {"star": 2, "wash": 2}}],
-	[10, "Hạng 4–10", {"jade": 25, "mats": {"star": 1, "wash": 2}}],
-	[50, "Hạng 11–50", {"jade": 12, "mats": {"wash": 1, "iron": 10}}],
-	[999999999, "Tham gia", {"jade": 5, "mats": {"iron": 6}}],
+	[1, "Hạng 1", {"jade": 60, "mats": {"star": 3, "wash": 3, "charm": 1, "dan": 5}}],
+	[3, "Hạng 2–3", {"jade": 40, "mats": {"star": 2, "wash": 2, "dan": 4}}],
+	[10, "Hạng 4–10", {"jade": 25, "mats": {"star": 1, "wash": 2, "dan": 3}}],
+	[50, "Hạng 11–50", {"jade": 12, "mats": {"wash": 1, "iron": 10, "dan": 2}}],
+	[999999999, "Tham gia", {"jade": 5, "mats": {"iron": 6, "dan": 1}}],
 ]
 const KILL_BONUS := {"jade": 10, "mats": {"star": 1, "charm": 1}}
 

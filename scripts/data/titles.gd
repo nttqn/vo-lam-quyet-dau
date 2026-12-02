@@ -23,11 +23,17 @@ const LIST := {
 	"cong_than": ["Công Thần Môn Phái", Color(0.95, 0.75, 0.45), "Góp 500 công trạng cho môn phái trong một tuần"],
 	"de_nhat_phai": ["Đệ Nhất Môn Phái", Color(1.0, 0.82, 0.25), "Môn phái của bạn đứng đầu một tuần Tranh Hùng"],
 	"ky_duyen": ["Kỳ Duyên Giang Hồ", Color(0.6, 0.9, 1.0), "Vượt qua 10 Kỳ Ngộ"],
+	"tong_su_lo": ["Tông Sư Chi Lộ", Color(1.0, 0.78, 0.5), "Hoàn thành Con Đường Tông Sư"],
+	"tieu_chu_thien": ["Tiểu Chu Thiên", Color(0.8, 0.65, 1.0), "Đả thông 4 huyệt Kinh Mạch"],
+	"dai_chu_thien": ["Đại Chu Thiên", Color(0.92, 0.55, 1.0), "Đả thông cả 8 huyệt Kinh Mạch"],
 }
 
 static func met(h: Dictionary, id: String) -> bool:
 	match id:
 		"tan_hiep": return int(h.level) >= 10
+		"tong_su_lo": return TongSu.finished(h)
+		"tieu_chu_thien": return KinhMach.opened(h) >= KinhMach.TIEU_AT
+		"dai_chu_thien": return KinhMach.opened(h) >= KinhMach.LIST.size()
 		"chuyen_can": return Checkin.days(h) >= 30
 		"giang_ho": return Dictionary(h.get("stars", {})).has("6_5")
 		"nguyet_cung": return Dictionary(h.get("stars", {})).has("7_5")

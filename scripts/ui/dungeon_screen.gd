@@ -61,6 +61,13 @@ func _build() -> void:
 		var ad := UI.button("▶ Quảng cáo: +1 lượt", _ad_entry, 19)
 		ad.disabled = not Ads.is_ready()
 		_list.add_child(ad)
+	if Dungeon.never(h):
+		var fp := UI.panel(Color(0.16, 0.11, 0.04, 0.95), UI.GOLD)
+		var fl := UI.label(L.f("Lần đầu vào Phó Bản: chọn Sơ Nhập, đối thủ được giảm sức. Vượt xong nhận thêm %s.", Mats.text(Dungeon.FIRST_BONUS)), 17, UI.GOLD.lightened(0.2), UI.bold)
+		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fl.custom_minimum_size.x = 350
+		fp.add_child(fl)
+		_list.add_child(fp)
 	_list.add_child(_note("Mỗi lượt gồm 3 ải liên tiếp, sinh lực mang sang ải sau (hồi 25%). Thua không mất lượt. Độ khó đã vượt có thể Quét ngay."))
 	_build_right(h)
 
@@ -147,6 +154,8 @@ func _build_right(h: Dictionary) -> void:
 	lv.add_child(mrow)
 	var rw := Dungeon.rewards(h, sel, diff, false, RandomNumberGenerator.new())
 	var extra := L.f("Vàng +%d  ·  KN +%d  ·  có cơ hội rơi thêm nguyên liệu khác hoặc Hộ Phù", [int(rw.gold), int(rw.exp)])
+	if Dungeon.dan_amount(diff) > 0:
+		extra += L.f("  ·  %s +%d", [Mats.name_of("dan"), Dungeon.dan_amount(diff)])
 	if Dungeon.best(h, sel) < diff:
 		extra += L.f("  ·  Lần đầu: Ngọc +%d", (5 + 2 * diff))
 	var el := UI.label(extra, 17, Color(0.85, 0.82, 0.75))

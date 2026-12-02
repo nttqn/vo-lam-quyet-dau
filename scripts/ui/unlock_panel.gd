@@ -12,6 +12,8 @@ static func go(id: String) -> void:
 		"tower": Flow.start_tower(Tower.best(Game.hero) + 1)
 		"songhung": Game.goto(SongHungScreen.new())
 		"wboss": Game.goto(WBossScreen.new())
+		"tongsu": Game.goto(TongSuScreen.new())
+		"km": Game.goto(KinhMachScreen.new())
 
 var ids: Array
 var on_close: Callable

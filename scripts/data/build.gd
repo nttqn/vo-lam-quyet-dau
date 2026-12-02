@@ -24,6 +24,7 @@ static func stats(level: int, pts: Dictionary, sect: Dictionary, gear: Dictionar
 		"crit": minf(0.4, 0.04 + a.than * 0.004 + g.call("crit")),
 		"en_gain": 1.0 + a.noi * 0.01 + g.call("en"),
 		"heal_mult": 1.0 + a.noi * 0.006,
+		"lv": level,   # read by level-scaled passives (Nga Mi regen); shadows without it count as 40
 	}
 
 ## Highest power a real hero of this level can show, with margin: every slot

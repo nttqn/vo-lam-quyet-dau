@@ -47,6 +47,10 @@ func _initialize() -> void:
 					var it := Items.make(slot, clampi(2 + (lv + 4) / 5, 2, 7), 4, 15)
 					it["aff"] = [{"k": "atk", "q": 1.0}, {"k": "qi", "q": 1.0}, {"k": "def", "q": 1.0}, {"k": "en", "q": 1.0}]
 					p.gear[slot] = it
+				for i in KinhMach.LIST.size():   # Kinh Mạch (1.8.0) maxed for the level
+					KinhMach.levels(p)[i] = KinhMach.cap(p, i)
+				if sid == "thieu_lam" and build == "the":
+					print("perfect L%d power %d (cap %d, Kinh Mạch %d levels)" % [lv, Hero.power(p), Build.max_power(lv), KinhMach.total(p)])
 				var doc := {"data": JSON.stringify({"level": lv, "stats": Hero.stats(p)}), "power": Hero.power(p)}
 				if Hero.power(p) > Build.max_power(lv) or not Build.shadow_ok(doc):
 					bad += 1
@@ -69,5 +73,13 @@ func _initialize() -> void:
 		if Build.level_ok(c[0], c[1], c[2]) != c[3]:
 			bad += 1
 			print("FAIL level_ok lv%d %d★ tower %d" % [c[0], c[1], c[2]])
+	# 6. Kinh Mạch edits are undone: over the level cap, out of order, past MAX
+	var km := Hero.create("KM", "vo_dang")
+	km.level = 30
+	km.km = [99, 5, 0, 7, 3, 3, 3, 3]
+	Hero.sanitize(km)
+	if str(km.km) != str([4, 3, 0, 0, 0, 0, 0, 0]):
+		bad += 1
+		print("FAIL km sanitize %s" % str(km.km))
 	print("cheat_check: %s" % ("OK" if bad == 0 else "%d FAIL" % bad))
 	quit()

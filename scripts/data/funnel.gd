@@ -59,6 +59,15 @@ static func reached(h: Dictionary) -> Array:
 	if SongHung.best(h) >= 10: out.append("f_songhung10")
 	for b in Dictionary(h.get("path7", {})).get("box", []):
 		out.append("f_p7_%d" % (int(b) + 1))
+	# 1.8.0: Con Đường Tông Sư chests, Phó Bản clears, Kinh Mạch
+	for b in Dictionary(h.get("ts", {})).get("box", []):
+		out.append("f_ts_%d" % (int(b) + 1))
+	var dgn := int(Dictionary(h.get("ts", {})).get("dg", 0))
+	for n in [3, 10]:
+		if dgn >= n: out.append("f_dg%d" % n)
+	var kmo := KinhMach.opened(h) if h.has("km") else 0
+	for n in [1, 4]:
+		if kmo >= n: out.append("f_km%d" % n)
 	var days := days_since(float(h.get("created", 0)))
 	# heroes made in 1.7.0+ only, so the numbers are not mixed with older versions
 	if int(h.get("gen", 0)) >= 17:

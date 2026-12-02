@@ -2,7 +2,9 @@ class_name Mats
 extends RefCounted
 ## Forge materials. The hero keeps them in h.mats = {id: count}.
 
-const IDS := ["iron", "star", "wash", "charm"]
+const IDS := ["iron", "star", "wash", "charm", "dan"]
+## The forge ones (wallets on the forge and gear screens).
+const FORGE := ["iron", "star", "wash", "charm"]
 
 ## id -> [name, use, colour, where to get it]
 const INFO := {
@@ -14,10 +16,12 @@ const INFO := {
 		"Phó Bản Độc Long Cốc, Tỉ Võ, Lôi Đài mốc 10, Tiệm (Ngọc)"],
 	"charm": ["Hộ Phù", "Giữ cấp cường hóa khi thất bại.", Color(1.0, 0.5, 0.45),
 		"Lôi Đài mốc 5, Tháp mỗi 5 tầng, Tiệm (Ngọc)"],
+	"dan": ["Chân Khí Đan", "Đả thông và vận công Kinh Mạch.", Color(0.78, 0.55, 1.0),
+		"Phó Bản từ Đại Thành, Boss Thế Giới, Tháp Thí Luyện từ tầng 20, Con Đường Tông Sư"],
 }
 
 ## Letter on the fallback gem (until painted icons exist): Thiết, sao, Luyện, Phù.
-const GLYPH := {"iron": "T", "star": "★", "wash": "L", "charm": "P"}
+const GLYPH := {"iron": "T", "star": "★", "wash": "L", "charm": "P", "dan": "Đ"}
 
 static func name_of(id: String) -> String:
 	return INFO[id][0]

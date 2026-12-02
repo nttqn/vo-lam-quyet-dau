@@ -115,7 +115,7 @@ func _task(h: Dictionary, t: int, open: bool) -> Control:
 		b.disabled = not open
 	else:
 		var where := str(Path7.TASKS[day][t][3])
-		b = UI.button("Đi làm ›", func(): _go(where), 18, 130)
+		b = UI.button("Đi làm ›", func(): go_to(where), 18, 130)
 		b.disabled = not open
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(b)
@@ -139,7 +139,8 @@ func _open_box() -> void:
 	Game.save()
 	_build()
 
-func _go(where: String) -> void:
+## Where a task's "Đi làm" leads (also Con Đường Tông Sư).
+static func go_to(where: String) -> void:
 	match where:
 		"char": Game.goto(CharacterScreen.new())
 		"dungeon": Game.goto(DungeonScreen.new())

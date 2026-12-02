@@ -66,3 +66,13 @@ Dán PHẦN CHUNG rồi thay câu đầu bằng "2 game menu icons side by side 
 2) Seven-day journey: a winding mountain path marked by seven glowing paper lanterns leading up to a small pagoda with an open treasure chest, warm amber and gold.
 ```
 Cắt: `godot --headless --path . --script res://tools/icon_cut.gd -- menu_6` → `assets/ui/menu/songhung.png`, `assets/ui/menu/path7.png`. Chưa có ảnh thì sảnh dùng huy hiệu chữ cái.
+
+## Tấm 7 — `menu_7.png` (3 icon cho 1.8.0, canvas 1536x1024)
+Dán PHẦN CHUNG rồi thay câu đầu bằng "3 game menu icons side by side in one row" và thêm:
+```
+3 icons in one row, left to right:
+1) Path of the Grandmaster: a long stone stairway climbing a steep mountain toward a lone pavilion at the summit, six small banners along the steps, a sword planted at the top, burnt orange and gold.
+2) Meridians: a meditating martial artist seen from the front as a dark silhouette, eight glowing violet points along the body joined by thin lines of light, a faint golden ring of qi around them, violet and gold.
+3) True Qi pill: a single round pill glowing soft violet resting on a small jade dish, wisps of white qi rising from it, violet and jade green.
+```
+Cắt: `godot --headless --path . --script res://tools/icon_cut.gd -- menu_7` → `assets/ui/menu/tongsu.png`, `assets/ui/menu/km.png`, `assets/ui/mats/dan.png`. Chưa có ảnh thì sảnh dùng huy hiệu chữ cái và Chân Khí Đan dùng viên chữ "Đ".

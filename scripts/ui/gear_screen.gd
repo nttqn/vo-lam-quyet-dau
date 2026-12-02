@@ -99,7 +99,7 @@ func _build() -> void:
 	var lt := UI.label("Đang mặc", 24, UI.GOLD, UI.bold)
 	lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lh.add_child(lt)
-	for id in Mats.IDS:
+	for id in Mats.FORGE:
 		lh.add_child(Mats.chip(h, id, -1, 30))
 	for slot in Items.SLOTS:
 		var it = h.gear.get(slot)

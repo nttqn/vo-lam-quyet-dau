@@ -22,7 +22,11 @@ const LIST := {
 	"outfit": [6, "Y Phục", "", {}],
 	"songhung": [8, "Song Hùng", "Mang hai nhân vật vào trận, đổi người giữa chừng.", {"mats": {"star": 1}}],
 	"wboss": [10, "Boss Thế Giới", "Cùng cả giang hồ đánh boss mỗi ngày.", {"jade": 5}],
+	"tongsu": [10, "Con Đường Tông Sư", "Sáu chương mục tiêu từ cấp 10 đến 30, mỗi việc một phần thưởng.", {"jade": 5}],
+	"km": [20, "Kinh Mạch", "Đả thông tám mạch, tăng chỉ số vĩnh viễn. Vào từ Nhân Vật.", {"mats": {"dan": 6}}],
 }
+## Introduced to every hero, also those made before 1.7.0 (new in 1.8.0).
+const ALL_GENS := ["tongsu", "km"]
 
 static func stepwise(h: Dictionary) -> bool:
 	return int(h.get("gen", 0)) >= 17
@@ -35,9 +39,8 @@ static func open(h: Dictionary, id: String) -> bool:
 
 ## Open fight modes the hero has not been shown yet.
 static func fresh(h: Dictionary) -> Array:
-	if not stepwise(h):
-		return []
-	return LIST.keys().filter(func(id): return int(h.level) >= level(id) and not Dictionary(LIST[id][3]).is_empty() and not id in h.get("opened", []))
+	var ids: Array = LIST.keys() if stepwise(h) else ALL_GENS
+	return ids.filter(func(id): return int(h.level) >= level(id) and not Dictionary(LIST[id][3]).is_empty() and not id in h.get("opened", []))
 
 ## What introducing a feature gives, as text.
 static func gift_text(id: String) -> String:
