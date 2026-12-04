@@ -7,6 +7,7 @@ Play: ≤ 500 ký tự mỗi ngôn ngữ. App Store: ô "What's New in This Vers
 Cùng một nội dung cho Google Play và App Store.
 
 **vi-VN / Vietnamese**
+• Boss Thế Giới mới: Vạn Độc Diêm Quân, chủ nhân Độc Cốc, ám khí tẩm độc bay như mưa. Ba boss thay nhau mỗi ngày.
 • Học đỡ đòn dễ hơn: khi đối thủ vung tay, thời gian chậm lại cho bạn kịp kéo cần về sau. Đỡ được thưởng ngay nội lực.
 • Quà Tái Ngộ: lần điểm danh thứ hai tặng Vũ khí bậc Bảo và 20 Ngọc.
 • Vùng 1: thua một trận, Quyết Chí tăng gấp đôi.
@@ -14,6 +15,7 @@ Cùng một nội dung cho Google Play và App Store.
 • Hiệu ứng đánh trúng không còn giật ở đòn đầu tiên của trận.
 
 **en-US / English (U.S.)**
+• New World Boss: the Myriad Venom King, master of Venom Valley, whose poisoned hidden weapons fall like rain. Three bosses now rotate daily.
 • Blocking is easier to learn: when the foe winds up, time slows so you can pull the stick back. A block gives Qi right away.
 • Welcome Back gift: your second check-in brings a Rare weapon and 20 Jade.
 • Region 1: a lost duel gives double Resolve.
@@ -21,6 +23,7 @@ Cùng một nội dung cho Google Play và App Store.
 • Hit effects no longer stutter on the first blow of a fight.
 
 **zh-TW / Chinese (Traditional)**
+• 全新世界首領：萬毒閻君，毒谷之主，淬毒暗器如雨般飛來。三位首領每日輪替。
 • 格擋更好學：對手出招時時間放慢，讓你來得及把搖桿往後拉。成功格擋立即獲得內力。
 • 重逢禮物：第二次簽到贈送寶品級武器與 20 玉。
 • 第一區：輸一場，決志加倍。
@@ -28,6 +31,7 @@ Cùng một nội dung cho Google Play và App Store.
 • 每場第一次命中不再出現特效卡頓。
 
 **ko-KR / Korean**
+• 새 월드 보스: 독곡의 주인 만독염군. 독을 바른 암기가 비처럼 쏟아집니다. 이제 보스 세 명이 매일 번갈아 등장합니다.
 • 방어 배우기가 쉬워졌습니다: 상대가 공격을 준비하면 시간이 느려져 스틱을 뒤로 당길 수 있습니다. 막으면 바로 내력 획득.
 • 재회 선물: 두 번째 출석 시 보 등급 무기와 옥 20개.
 • 1지역: 패배하면 결의가 두 배로 쌓입니다.
