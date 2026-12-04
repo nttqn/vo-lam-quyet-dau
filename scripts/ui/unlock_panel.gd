@@ -14,6 +14,7 @@ static func go(id: String) -> void:
 		"wboss": Game.goto(WBossScreen.new())
 		"tongsu": Game.goto(TongSuScreen.new())
 		"km": Game.goto(KinhMachScreen.new())
+		"lenhbai": Game.goto(LenhBaiScreen.new())
 
 var ids: Array
 var on_close: Callable

@@ -14,6 +14,7 @@ Loại: tất cả là sản phẩm một lần. Gói Ngọc + Gói Tân Thủ g
 | goi_tan_thu | 49.000 ₫ |
 | bo_quang_cao | 69.000 ₫ |
 | mo_o_nhan_vat | 49.000 ₫ |
+| lenh_bai | 99.000 ₫ (từ 1.9.0) |
 
 ---
 
@@ -86,3 +87,14 @@ Loại: tất cả là sản phẩm một lần. Gói Ngọc + Gói Tân Thủ g
 - **說明 (ZH-TW):** 多開兩個角色存檔欄（第 5、6 欄），修練更多門派。一次購買，永久有效。
 - **이름 (KO):** 캐릭터 슬롯 5–6 개방
 - **설명 (KO):** 캐릭터 저장 슬롯 2개(5, 6번)를 추가로 열어 다른 문파도 수련하세요. 한 번 구매로 영구 적용.
+
+## lenh_bai
+Tiêu hao (Consumable), mỗi mùa Lệnh Bài (4 tuần) một lần cho mỗi nhân vật. Từ 1.9.0. Ảnh: `store/iap/lenh_bai.png` (chờ vẽ, prompt ở `assets_src/shop/PROMPT_BAO_KHO.md` → "Lệnh Bài").
+- **Tên (VI):** Lệnh Bài Hào Kiệt
+- **Mô tả (VI):** Mở nhánh Hào Kiệt của mùa Lệnh Bài đang chạy cho nhân vật đang chơi. Bậc đã đạt nhận ngay: Ngọc, Thiên Tinh Thạch, Hộ Phù, Chân Khí Đan; bậc 30 có Y Phục môn phái và danh hiệu.
+- **Name (EN):** Hero Token
+- **Description (EN):** Opens this season's Hero track for the current hero. Tiers already reached pay out at once: Jade, Star Stones, Guard Charms, True Qi Pills; tier 30 adds a sect outfit and a title.
+- **名稱 (ZH-TW):** 豪傑令牌
+- **說明 (ZH-TW):** 為目前角色開啟本季令牌的豪傑獎勵線，已達成的階級立即領取：玉、天星石、護符、真氣丹；第 30 階送門派服飾與稱號。
+- **이름 (KO):** 호걸 영패
+- **설명 (KO):** 현재 캐릭터에게 진행 중인 시즌의 호걸 보상 라인을 개방. 달성한 단계는 즉시 수령: 옥, 천성석, 호부, 진기단. 30단계에 문파 의상과 칭호.

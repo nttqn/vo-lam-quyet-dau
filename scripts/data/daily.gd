@@ -107,6 +107,7 @@ static func claim(h: Dictionary, id: String) -> Dictionary:
 	if not done(h, id) or id in d.claimed:
 		return {}
 	d.claimed.append(id)
+	LenhBai.add(h, LenhBai.MISSION)
 	var rw := reward(h, id)
 	Flow._grant(rw)
 	return rw
@@ -119,6 +120,7 @@ static func claim_chest(h: Dictionary) -> bool:
 	if not chest_ready(h):
 		return false
 	h.daily.chest = true
+	LenhBai.add(h, LenhBai.CHEST)
 	h.jade = int(h.jade) + CHEST_JADE
 	return true
 

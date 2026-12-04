@@ -150,6 +150,9 @@ func _ready() -> void:
 	if "--clocktest" in args:
 		_clock_test()
 		return
+	if "--lbtest" in args:
+		_lb_test()
+		return
 	if "--unlocktest" in args:
 		_unlock_test()
 		return
@@ -346,6 +349,23 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 			Game.hero.path7 = {"n": int(_arg(args, "--day=", "3")), "day": Daily.today(), "got": ["0_0", "0_2"], "box": [], "skills": 9, "wboss": 0}
 			Game.goto(Path7Screen.new())
 		"songhung": Game.goto(SongHungScreen.new(int(_arg(args, "--f=", "1"))))
+		"lenhbai", "lbhub":   # 1.9.0: --lbxp=n --lbpaid --lbgot=n (tiers claimed)
+			GameClock.reset()
+			GameClock.device_override = Time.get_unix_time_from_datetime_string("2026-12-16T05:00:00")
+			Game.hero.level = maxi(int(Game.hero.level), 12)
+			LenhBai.ensure(Game.hero)
+			Game.hero.lb.xp = int(_arg(args, "--lbxp=", "1240"))
+			Game.hero.lb.paid = "--lbpaid" in args
+			for i in range(1, int(_arg(args, "--lbgot=", "9")) + 1):
+				Game.hero.lb.got.append(i)
+				if Game.hero.lb.paid:
+					Game.hero.lb.pg.append(i)
+			Game.hero.opened = ["lenhbai"]
+			Game.goto(LenhBaiScreen.new() if screen == "lenhbai" else HubScreen.new())
+		"duelplaces":
+			Game.goto(DuelScreen.new())
+			await get_tree().create_timer(0.5).timeout
+			(Game._current as DuelScreen)._show_places()
 		"tongsu", "km", "dgfirst", "kmhub":   # 1.8.0: --lv=n --km=a,b,.. --dan=n --ts=chests opened
 			Game.hero.level = int(_arg(args, "--lv=", "24"))
 			Game.hero.exp = 0
@@ -887,6 +907,78 @@ func _replay_test(i: int, bad: int) -> void:
 			print("REPLAYTEST %d %s: replay same=%s" % [i, cfg.mode, wr.get("same", false)])
 			_replay_test.call_deferred(i + 1, bad + (0 if wr.get("same", false) else 1))))
 	Game.goto(fs)
+
+## -- --lbtest: Lệnh Bài seasons, points, claims, purchase, rollover; Tỉ Võ place bands.
+func _lb_test() -> void:
+	var fails := []
+	var ok := func(cond: bool, what: String):
+		if not cond:
+			fails.append(what)
+	ok.call(LenhBai.season_of("2026-12-06") == 0 and LenhBai.season_of("2026-12-07") == 1 and LenhBai.season_of("2027-01-03") == 1 and LenhBai.season_of("2027-01-04") == 2, "season dates")
+	GameClock.reset()
+	GameClock.device_override = Time.get_unix_time_from_datetime_string("2026-12-10T05:00:00")
+	ok.call(LenhBai.season() == 1 and LenhBai.days_left() == 25, "days left %d" % LenhBai.days_left())
+	var h := Hero.create("Kiểm Thử", "nga_mi")
+	Game.hero = h
+	ok.call(not LenhBai.unlocked(h) and LenhBai.add(h, 50) == 0, "locked below level 5")
+	Hero.add_exp(h, 4000)
+	ok.call(LenhBai.unlocked(h), "open at %d" % int(h.level))
+	ok.call(LenhBai.add(h, 250) == 2 and LenhBai.tier(h) == 2 and LenhBai.xp_in_tier(h) == 50, "points to tiers")
+	ok.call(LenhBai.pending(h) == 2, "two free pending")
+	var j0 := int(h.jade)
+	var rw := LenhBai.claim_all(h)
+	ok.call(not rw.is_empty() and LenhBai.pending(h) == 0 and LenhBai.claim_all(h).is_empty(), "claim once")
+	ok.call(LenhBai.can_buy(h) and LenhBai.buy(h) and not LenhBai.buy(h) and not LenhBai.can_buy(h), "buy once a season")
+	ok.call(LenhBai.pending(h) == 2, "paid tiers pay out after buying")
+	LenhBai.claim_all(h)
+	ok.call(int(h.jade) == j0 + 20, "paid jade %d" % (int(h.jade) - j0))
+	# công feeds it, capped by the Môn Phái day
+	var before := int(h.lb.xp)
+	MonPhai.add(h, 500)
+	ok.call(int(h.lb.xp) - before == MonPhai.DAY_CAP, "công feeds points")
+	Daily.ensure(h)
+	var id: String = h.daily.ids[0]
+	h.daily.prog[id] = 999
+	before = int(h.lb.xp)
+	Daily.claim(h, id)
+	ok.call(int(h.lb.xp) - before == LenhBai.MISSION, "mission points")
+	# full track, then the season ends with everything unclaimed
+	LenhBai.add(h, 99999)
+	ok.call(LenhBai.tier(h) == LenhBai.TIERS and int(h.lb.xp) == LenhBai.TIERS * LenhBai.TIER_XP, "capped at 30")
+	var outfits := Array(h.get("outfits", [])).size()
+	j0 = int(h.jade)
+	GameClock.device_override = Time.get_unix_time_from_datetime_string("2027-01-05T05:00:00")
+	LenhBai.ensure(h)
+	ok.call(int(h.lb.s) == 2 and int(h.lb.xp) == 0 and not LenhBai.paid(h) and str(h.lb.carry) != "", "rollover")
+	ok.call(int(h.jade) > j0 + 400, "rollover paid out %d" % (int(h.jade) - j0))
+	ok.call(LenhBai.has_title(h, "lb_hiep") and LenhBai.has_title(h, "lb_hao"), "titles")
+	Titles.refresh(h)
+	ok.call("lb_hao" in h.titles, "title owned")
+	ok.call(LenhBai.outfit_id(h) == "" or Array(h.outfits).size() == outfits + 1, "outfit given")
+	# phone ran ahead, then back: points of the future season void, purchase kept
+	LenhBai.buy(h)
+	LenhBai.add(h, 700)
+	GameClock.device_override = Time.get_unix_time_from_datetime_string("2026-12-20T05:00:00")
+	LenhBai.ensure(h)
+	ok.call(int(h.lb.s) == 1 and int(h.lb.xp) == 0 and LenhBai.paid(h), "future season void, paid kept")
+	# Tỉ Võ place bands
+	ok.call(int(Duel.place_reward(1).jade) == 120 and int(Duel.place_reward(2).jade) == 80 and int(Duel.place_reward(10).jade) == 50 and int(Duel.place_reward(100).jade) == 15 and Duel.place_reward(101).is_empty() and Duel.place_reward(0).is_empty(), "place bands")
+	var d := Duel.ensure(h)
+	d.season = "2026w49"
+	d.wins = 4
+	d.losses = 3
+	d.pub = "2026w49"
+	GameClock.device_override = Time.get_unix_time_from_datetime_string("2026-12-23T05:00:00")
+	Duel.ensure(h)
+	ok.call(h.duel.last_pub and int(h.duel.last_n) == 7 and Duel.rank_claimable(h), "rank claimable")
+	h.duel.rk = h.duel.last_season
+	ok.call(not Duel.rank_claimable(h), "rank once")
+	h.duel.best_place = 7
+	Titles.refresh(h)
+	ok.call("thap_dai" in h.titles and not "thien_ha" in h.titles, "place titles")
+	GameClock.reset()
+	print("LBTEST ", "OK" if fails.is_empty() else "FAIL " + ", ".join(fails))
+	get_tree().quit()
 
 ## -- --clocktest: GameClock (server time, offline day hold) and the daily
 ## resets against phones set ahead, plus the old double check-in.

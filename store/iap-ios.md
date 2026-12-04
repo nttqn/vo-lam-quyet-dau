@@ -22,6 +22,7 @@ Review Screenshot (bắt buộc, mỗi sản phẩm một ảnh): `store/iap-ios
 | goi_tan_thu | Consumable | Starter Pack | 49.000 ₫ | 1.99 USD |
 | bo_quang_cao | Non-Consumable | Remove Ads | 69.000 ₫ | 2.99 USD |
 | mo_o_nhan_vat | Non-Consumable | Hero Slots 5-6 | 49.000 ₫ | 1.99 USD |
+| lenh_bai | Consumable | Hero Token | 99.000 ₫ | 3.99 USD | ← mới 1.9.0: tạo + gắn vào version 1.9.0 khi nộp
 
 Giá: trong Price Schedule chọn **Base Country = Vietnam** rồi lấy mức giá VND gần nhất với cột Android;
 Apple tự quy đổi các nước khác. Availability: tất cả quốc gia đang bán app.
@@ -89,3 +90,11 @@ and Hero Slots 5-6 are non-consumable and can be restored with "Khôi phục gia
 2. Paid Apps Agreement + thuế + ngân hàng đã "Active" trong ASC → Business.
 3. Mỗi sản phẩm: có Review Screenshot → trạng thái "Ready to Submit".
 4. Trang version: mục **In-App Purchases and Subscriptions** → chọn cả 7 sản phẩm, nộp cùng build.
+
+### lenh_bai (1.9.0)
+Review Screenshot: `Godot --path . --resolution 2622x1206 -- --screen=lenhbai --asios --focus=lenh_bai --shot=store/iap-ios-review/lenh_bai.png --delay=60` (màn Lệnh Bài, nút "Mở Hào Kiệt" viền vàng).
+Review notes: "Consumable, once per 4-week season per hero. Opens the Hero track of the Lệnh Bài (season pass) screen: Hub → Lệnh Bài button next to Vault. Rewards of tiers already reached can be claimed at once."
+- VI — Display Name: `Lệnh Bài Hào Kiệt` · Description: `Mở thưởng Hào Kiệt của mùa hiện tại`
+- EN — Display Name: `Hero Token` · Description: `Unlocks this season's Hero rewards`
+- ZH-Hant — Display Name: `豪傑令牌` · Description: `開啟本季豪傑獎勵`
+- KO — Display Name: `호걸 영패` · Description: `이번 시즌 호걸 보상 개방`

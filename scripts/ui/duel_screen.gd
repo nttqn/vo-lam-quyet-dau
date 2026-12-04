@@ -67,7 +67,12 @@ func _ready() -> void:
 	_board = UI.vbox(4)
 	_board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(_board)
-	var foot := UI.label("Cuối mùa thưởng Ngọc theo bậc: Tân Thủ 4 · Võ Sinh 8 · Hiệp Khách 15 · Cao Thủ 25 · Tông Sư 40", 14, Color(0.75, 0.72, 0.66))
+	var foot := UI.label(L.f("Cuối mùa thưởng Ngọc theo bậc: Tân Thủ 4 · Võ Sinh 8 · Hiệp Khách 15 · Cao Thủ 25 · Tông Sư 40.
+Thưởng hạng (đánh từ %d trận): Hạng 1 · Top 3 · Top 10 · Top 30 · Top 100, kèm danh hiệu Thiên Hạ Đệ Nhất / Thập Đại Cao Thủ. Bấm để xem.", Duel.MIN_FIGHTS), 14, Color(0.75, 0.72, 0.66))
+	foot.mouse_filter = Control.MOUSE_FILTER_STOP
+	foot.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			_show_places())
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rv.add_child(foot)
 	var j := Duel.claim_season_reward(h)
@@ -75,6 +80,60 @@ func _ready() -> void:
 		Game.save()
 		toast(L.f("Thưởng mùa %s: Ngọc +%d", [d.last_season, j]), Color(0.5, 1, 0.8))
 	_load()
+	_claim_rank()
+
+## Last season's place reward (needs the server).
+func _claim_rank() -> void:
+	var h := Game.hero
+	if not Duel.rank_claimable(h):
+		return
+	var r: Dictionary = await Duel.claim_rank(h)
+	if not is_inside_tree() or r.is_empty() or r.has("err"):
+		return
+	var fresh := Titles.refresh(h)
+	Game.save()
+	refresh_wallet()
+	var place := int(r.place)
+	if Dictionary(r.rewards).is_empty():
+		toast(L.f("Mùa %s bạn đứng hạng %d. Lọt top 100 để nhận thưởng hạng!", [str(r.season), place]), Color(0.85, 0.82, 0.75))
+	else:
+		Game.sfx("levelup")
+		toast(L.f("Mùa %s · Hạng %d: %s", [str(r.season), place, MonPhai.rewards_text(r.rewards)]), Color(0.6, 1, 0.7))
+	if not fresh.is_empty():
+		toast(L.f("Danh hiệu mới: %s · đeo ở Nhân Vật", ", ".join(fresh.map(func(id): return Titles.name_of(id)))))
+
+## The place bands and their rewards.
+func _show_places() -> void:
+	var lines := []
+	var lo := 1
+	for p in Duel.PLACES:
+		var hi := int(p[0])
+		var name := L.f("Hạng %d", hi) if hi == lo else L.f("Hạng %d–%d", [lo, hi])
+		lines.append("%s: %s" % [name, MonPhai.rewards_text(p[1])])
+		lo = hi + 1
+	lines.append(L.t("Hạng 1 nhận danh hiệu Thiên Hạ Đệ Nhất, top 10 nhận Thập Đại Cao Thủ."))
+	lines.append(L.f("Cần đánh ít nhất %d trận trong mùa và có tên trên bảng. Thưởng nhận khi mở Tỉ Võ ở mùa sau.", Duel.MIN_FIGHTS))
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.add_to_group("modal")   # Android back closes it
+	ui.add_child(dim)
+	var c := CenterContainer.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(c)
+	var p := UI.panel()
+	c.add_child(p)
+	var v := UI.vbox(8)
+	p.add_child(v)
+	v.add_child(UI.heading("Thưởng hạng Tỉ Võ", 32))
+	for i in lines.size():
+		var l := UI.label(lines[i], 19, UI.PAPER if i < Duel.PLACES.size() else Color(0.8, 0.77, 0.7))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 820
+		v.add_child(l)
+	var ok := UI.gold_button("Đã hiểu", func(): dim.queue_free(), 22, 200)
+	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ok)
 
 func _load() -> void:
 	var h := Game.hero

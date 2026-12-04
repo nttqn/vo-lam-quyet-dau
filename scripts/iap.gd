@@ -17,6 +17,9 @@ extends Node
 ##  - bo_quang_cao: non-consumable. No interstitial / App Open, and rewarded
 ##    offers are given without the ad.
 ##  - mo_o_nhan_vat: non-consumable, opens save slots 5 and 6.
+##  - lenh_bai: consumable, opens the Hào Kiệt track of the running Lệnh Bài
+##    season for the hero playing (LenhBai.buy); a second one that season
+##    gives PASS_JADE Ngọc instead.
 ##
 ## Each purchase's Play signature is checked on the phone against
 ## LICENSE_KEY, so faked purchases (Lucky Patcher and the like) are refused.
@@ -44,8 +47,10 @@ const STARTER := "goi_tan_thu"
 const STARTER_GIFT := {"jade": 200, "gold": 6000, "mats": {"iron": 40, "charm": 3, "star": 3, "wash": 3}}
 const NO_ADS := "bo_quang_cao"
 const SLOTS := "mo_o_nhan_vat"
+const PASS := "lenh_bai"
+const PASS_JADE := 330
 const SLOT_IDS := [4, 5]             # Game.SLOT_LEVEL -1 slots this opens
-const NAMES := {STARTER: "Gói Tân Thủ", NO_ADS: "Bỏ Quảng Cáo", SLOTS: "Mở Ô Nhân Vật 5–6"}
+const NAMES := {STARTER: "Gói Tân Thủ", NO_ADS: "Bỏ Quảng Cáo", SLOTS: "Mở Ô Nhân Vật 5–6", PASS: "Lệnh Bài Hào Kiệt"}
 
 const _PLUGIN := "GodotGooglePlayBilling"
 const _SK := "VLStoreKit"
@@ -91,7 +96,7 @@ static func apple() -> bool:
 
 static func all_ids() -> PackedStringArray:
 	var ids := PackedStringArray(PACKS.keys())
-	ids.append_array([STARTER, NO_ADS, SLOTS])
+	ids.append_array([STARTER, NO_ADS, SLOTS, PASS])
 	return ids
 
 ## Bảo Khố is offered: everywhere but on an iPhone build without StoreKit
@@ -143,6 +148,8 @@ func buy(id: String) -> void:
 		message.emit(closed_reason(), false)
 		return
 	if id == STARTER and Game.hero.get("starter", false):
+		return
+	if id == PASS and not LenhBai.can_buy(Game.hero):
 		return
 	if _mode == "fake":
 		_grant(id, "fake_%d" % Time.get_ticks_usec())
@@ -341,7 +348,7 @@ func _sk_one(e: Dictionary) -> void:
 			message.emit(L.f("Không khôi phục được (mã %d). Thử lại sau.", int(e.get("code", -1))), false)
 
 static func _consumable(id: String) -> bool:
-	return PACKS.has(id) or id == STARTER
+	return PACKS.has(id) or id == STARTER or id == PASS
 
 ## Grants a purchase once per token. Non-consumables are flags, set again
 ## harmlessly on every restore.
@@ -393,6 +400,12 @@ func _give_hero(id: String) -> void:
 		h.gold = int(h.gold) + int(STARTER_GIFT.gold)
 		Mats.give(h, STARTER_GIFT.mats)
 		message.emit("Đã nhận Gói Tân Thủ!", true)
+	elif id == PASS:
+		if LenhBai.buy(h):
+			message.emit("Đã mở Lệnh Bài Hào Kiệt! Vào Lệnh Bài để nhận các bậc đã đạt.", true)
+		else:
+			h.jade = int(h.jade) + PASS_JADE
+			message.emit(L.f("Lệnh Bài mùa này đã mở, nhận %d Ngọc thay thế.", PASS_JADE), true)
 	h["paid"] = int(h.get("paid", 0)) + 1
 	Game.save()
 	changed.emit()
@@ -440,7 +453,7 @@ static func _err_text(code: int) -> String:
 
 static func _fake_price(id: String) -> int:
 	return {"ngoc_60": 22000, "ngoc_330": 109000, "ngoc_700": 219000, "ngoc_1500": 449000,
-		STARTER: 49000, NO_ADS: 69000, SLOTS: 49000}.get(id, 0)
+		STARTER: 49000, NO_ADS: 69000, SLOTS: 49000, PASS: 99000}.get(id, 0)
 
 # ------------------------------------------------------------- signature check
 ## Why a purchase is refused ("" = fine): "nosig" (no signature), "sku" (the

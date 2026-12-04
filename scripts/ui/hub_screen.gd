@@ -28,6 +28,7 @@ func _ready() -> void:
 	_new_titles.call_deferred(h)
 	_maybe_checkin.call_deferred(h)
 	_maybe_unlock.call_deferred(h)
+	_lb_carry.call_deferred(h)
 	if GameClock.day_held():   # offline past the last day the server confirmed
 		get_tree().create_timer(2.5).timeout.connect(func():
 			if is_inside_tree():
@@ -72,6 +73,13 @@ func _header(h: Dictionary, s: Dictionary) -> void:
 		var shop := UI.gold_button("+ Bảo Khố", func(): Game.goto(TopupScreen.new()), 17, 0)
 		shop.custom_minimum_size = Vector2(0, 38)
 		wallet.add_child(shop)
+	if int(h.level) >= LenhBai.MIN_LEVEL and Unlock.open(h, "lenhbai"):
+		var lp := LenhBai.pending(h)
+		var lb := UI.gold_button(L.f("Lệnh Bài (%d)", lp), func(): Game.goto(LenhBaiScreen.new()), 17, 0) if lp > 0 else UI.button("Lệnh Bài", func(): Game.goto(LenhBaiScreen.new()), 17, 0)
+		lb.custom_minimum_size = Vector2(0, 38)
+		wallet.add_child(lb)
+		if lp > 0:
+			_glow(lb)
 	var can := Checkin.can_claim(h)
 	var ck := UI.gold_button("Điểm danh !", _open_checkin, 17, 0) if can else UI.button("Điểm danh", _open_checkin, 17, 0)
 	ck.custom_minimum_size = Vector2(0, 38)
@@ -163,6 +171,9 @@ func _right(h: Dictionary) -> void:
 		grid.add_child(t)
 		if m[2] == "duel":
 			_duel_tile = t
+			if Duel.rank_claimable(h):
+				(t.get_meta("sub") as Label).text = L.t("Nhận thưởng hạng mùa trước!")
+				_glow(t)
 			_show_revenge()
 	# Phó Bản (forge materials) + Boss Thế Giới, with today's entries
 	var nu := Unlock.next(h)
@@ -266,6 +277,19 @@ func _left(h: Dictionary) -> void:
 		var rb := UI.button(L.f("▶ Trận Đã Lưu (%d)", n), func(): Game.goto(ReplayScreen.new()), 17, 0)
 		rb.custom_minimum_size = Vector2(0, 40)
 		small.add_child(rb)
+
+## Lệnh Bài: a season just ended and paid out what was left unclaimed.
+func _lb_carry(h: Dictionary) -> void:
+	if not h.has("lb"):
+		return
+	LenhBai.ensure(h)
+	var c := str(h.lb.get("carry", ""))
+	if c == "":
+		return
+	h.lb.carry = ""
+	Titles.refresh(h)
+	Game.save()
+	toast(L.f("Lệnh Bài mùa trước: đã gửi phần thưởng chưa nhận · %s", c), Color(0.6, 1, 0.7))
 
 ## Phục Thù: the Tỉ Võ tile tells when somebody beat our shadow.
 var _duel_tile: Button

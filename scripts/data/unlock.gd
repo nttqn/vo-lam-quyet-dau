@@ -23,10 +23,11 @@ const LIST := {
 	"songhung": [8, "Song Hùng", "Mang hai nhân vật vào trận, đổi người giữa chừng.", {"mats": {"star": 1}}],
 	"wboss": [10, "Boss Thế Giới", "Cùng cả giang hồ đánh boss mỗi ngày.", {"jade": 5}],
 	"tongsu": [10, "Con Đường Tông Sư", "Sáu chương mục tiêu từ cấp 10 đến 30, mỗi việc một phần thưởng.", {"jade": 5}],
+	"lenhbai": [5, "Lệnh Bài Võ Lâm", "Mùa 4 tuần, 30 bậc: đánh trận và làm nhiệm vụ để lên bậc, mỗi bậc một phần thưởng.", {"jade": 5}],
 	"km": [20, "Kinh Mạch", "Đả thông tám mạch, tăng chỉ số vĩnh viễn. Vào từ Nhân Vật.", {"mats": {"dan": 6}}],
 }
 ## Introduced to every hero, also those made before 1.7.0 (new in 1.8.0).
-const ALL_GENS := ["tongsu", "km"]
+const ALL_GENS := ["tongsu", "km", "lenhbai"]
 
 static func stepwise(h: Dictionary) -> bool:
 	return int(h.get("gen", 0)) >= 17

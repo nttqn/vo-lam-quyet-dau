@@ -26,6 +26,10 @@ const LIST := {
 	"tong_su_lo": ["Tông Sư Chi Lộ", Color(1.0, 0.78, 0.5), "Hoàn thành Con Đường Tông Sư"],
 	"tieu_chu_thien": ["Tiểu Chu Thiên", Color(0.8, 0.65, 1.0), "Đả thông 4 huyệt Kinh Mạch"],
 	"dai_chu_thien": ["Đại Chu Thiên", Color(0.92, 0.55, 1.0), "Đả thông cả 8 huyệt Kinh Mạch"],
+	"lb_hiep": ["Lệnh Bài Hiệp Khách", Color(0.7, 0.95, 0.85), "Nhận bậc 30 Lệnh Bài Võ Lâm"],
+	"lb_hao": ["Lệnh Bài Hào Kiệt", Color(1.0, 0.72, 0.3), "Nhận bậc 30 Hào Kiệt của Lệnh Bài Võ Lâm"],
+	"thap_dai": ["Thập Đại Cao Thủ", Color(1.0, 0.62, 0.35), "Lọt top 10 bảng Tỉ Võ cuối một mùa"],
+	"thien_ha": ["Thiên Hạ Đệ Nhất", Color(1.0, 0.35, 0.3), "Đứng hạng 1 bảng Tỉ Võ cuối một mùa"],
 }
 
 static func met(h: Dictionary, id: String) -> bool:
@@ -34,6 +38,9 @@ static func met(h: Dictionary, id: String) -> bool:
 		"tong_su_lo": return TongSu.finished(h)
 		"tieu_chu_thien": return KinhMach.opened(h) >= KinhMach.TIEU_AT
 		"dai_chu_thien": return KinhMach.opened(h) >= KinhMach.LIST.size()
+		"lb_hiep", "lb_hao": return LenhBai.has_title(h, id)
+		"thap_dai": return int(Dictionary(h.get("duel", {})).get("best_place", 0)) in range(1, 11)
+		"thien_ha": return int(Dictionary(h.get("duel", {})).get("best_place", 0)) == 1
 		"chuyen_can": return Checkin.days(h) >= 30
 		"giang_ho": return Dictionary(h.get("stars", {})).has("6_5")
 		"nguyet_cung": return Dictionary(h.get("stars", {})).has("7_5")

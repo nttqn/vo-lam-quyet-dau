@@ -15,11 +15,11 @@ const TEST_UNLOCK_ALL := false
 const NPC_LVL := [1, 3, 6, 10, 15, 20]
 ## Passive per sect (shown on the create / skill screens).
 const PASSIVE := {
-	"thieu_lam": ["Kim Chung Tráo", "Khi máu dưới 40%, sát thương phải nhận giảm 10% (từ cấp 25 giảm dần, cấp 45 còn 5%)."],
-	"vo_dang": ["Thái Cực Hóa Kình", "Mỗi lần đỡ được đòn, hồi 3,5% máu tối đa (cấp 10 trở xuống hồi 8,5%, giảm dần đến cấp 35)."],
-	"nga_mi": ["Phổ Độ Từ Hàng", "Liên tục hồi máu chậm; chiêu thức đánh trúng hồi thêm 3% máu tối đa."],
+	"thieu_lam": ["Kim Chung Tráo", "Khi máu dưới 40%, sát thương phải nhận giảm 5% (từ cấp 25 giảm dần, cấp 45 còn 3%)."],
+	"vo_dang": ["Thái Cực Hóa Kình", "Mỗi lần đỡ được đòn, hồi 3,5% máu tối đa (cấp 10 trở xuống hồi 8,5%, giảm dần đến cấp 35; từ cấp 25 tăng dần, cấp 45 hồi 6,5%)."],
+	"nga_mi": ["Phổ Độ Từ Hàng", "Liên tục hồi máu chậm; chiêu thức đánh trúng hồi thêm 3,5% máu tối đa. Cấp thấp hồi nhanh hơn, giảm dần đến cấp 40."],
 	"cai_bang": ["Đả Cẩu Liên Hoàn", "Mỗi đòn trúng liên tiếp trong một chuỗi tăng 5% sát thương, tối đa 25%."],
-	"duong_mon": ["Ám Khí Xuyên Giáp", "Ám khí phá được hộ thể (giáp) của đối thủ; chiêu ám khí bị đỡ vẫn gây 15% sát thương. Từ cấp 25 mạnh dần: cấp 45 chiêu thức +12% sát thương, bị đỡ vẫn gây 35%."],
+	"duong_mon": ["Ám Khí Xuyên Giáp", "Ám khí phá được hộ thể (giáp) của đối thủ; chiêu ám khí bị đỡ vẫn gây 18% sát thương. Từ cấp 25 mạnh dần: cấp 45 chiêu thức +12% sát thương, bị đỡ vẫn gây 38%."],
 	"vovinam": ["Cương Nhu Phối Triển", "Đỡ được đòn thì đòn đánh trúng kế tiếp (trong 1,5 giây) mạnh thêm 35% và hồi nội lực."],
 }
 const UNLOCK_HINT := "Đánh bại trùm Trường Giang Độ Khẩu (vùng 3) bằng bất kỳ nhân vật nào để mở."

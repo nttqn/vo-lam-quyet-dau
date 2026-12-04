@@ -10,21 +10,24 @@ const INTRO_FRAMES := 100
 const END_FRAMES := 150
 
 ## Sect passives (Sects.PASSIVE has the player text; keep the numbers in step).
-const AMKHI_CHIP := 0.15        # Đường Môn: blocked ám khí skill still deals this share (was 0.30)
+const AMKHI_CHIP := 0.18        # Đường Môn: blocked ám khí skill still deals this share (was 0.30)
 const KIMCHUNG_HP := 0.40       # Thiếu Lâm: below this hp share ...
-const KIMCHUNG_CUT := 0.10      # ... damage taken is cut by this
+const KIMCHUNG_CUT := 0.05      # ... damage taken is cut by this (1.9.0: was 0.10)
 const THAICUC_HEAL := 0.035     # Võ Đang: hp_max share healed per blocked hit
 const PHODO_REGEN := 0.004      # Nga Mi: hp_max share regained per second
-const PHODO_LOW := 0.003        # ... plus this much at level 10 and below, fading out by 40 (1.8.0: Nga Mi won 33–39% at 5–15)
-const PHODO_HIT := 0.03         # Nga Mi: hp_max share healed when a skill lands
+const PHODO_LOW := 0.006        # ... plus this much at level 10 and below, fading out by 40 (1.8.0: Nga Mi won 33–39% at 5–15)
+const PHODO_HIT := 0.035        # Nga Mi: hp_max share healed when a skill lands
 const DACAU_STEP := 0.05        # Cái Bang: damage bonus per hit already in the combo
 const DACAU_MAX := 0.25
+## 1.9.0 (sim n=16, lv 5/15/30/45): TL 58/53/56/53, VĐ 49/56/50/50, NM 48/44/46/44,
+## CB 48/54/54/48, ĐM 48/43/44/46, VVN 50/51/50/59 (1.8.1 range was 38–64).
 ## 1.8.1 level-scaled tweaks (sim 12-04: Võ Đang 37% at 5–15, Thiếu Lâm 60–65%
 ## and Đường Môn 31–38% at 30–45). Each fades between two hero levels (lv_f).
 const THAICUC_LOW := 0.05       # Võ Đang: extra heal per block at level 10 and below, gone by 35
-const KIMCHUNG_HI := 0.05       # Thiếu Lâm: the cut is this much smaller at 45+, from 25
+const KIMCHUNG_HI := 0.02       # Thiếu Lâm: the cut is this much smaller at 45+, from 25
 const AMKHI_HI := 0.20          # Đường Môn: blocked ám khí skill chip + this at 45+, from 25
 const AMKHI_DMG := 0.12         # ... and its skills hit this much harder at 45+, from 25
+const THAICUC_HI := 0.03        # Võ Đang: extra heal per block at 45+, from 25 (1.9.0: 43–45% at 30–45)
 
 ## 0 at level lo (and below), 1 at hi (and above). Missing level = 40.
 static func lv_f(ff: Fighter, lo: float, hi: float) -> float:
@@ -355,7 +358,7 @@ func resolve(a: Fighter, d: Fighter, m: Dictionary, last := true) -> void:
 		if chip > 0.0:
 			d.hp = maxf(1.0, d.hp - chip)
 		if d.sect.get("passive", "") == "thai_cuc" and d.hp > 0.0:
-			d.hp = minf(d.st.hp_max, d.hp + d.st.hp_max * (THAICUC_HEAL + THAICUC_LOW * (1.0 - lv_f(d, 10.0, 35.0))))
+			d.hp = minf(d.st.hp_max, d.hp + d.st.hp_max * (THAICUC_HEAL + THAICUC_LOW * (1.0 - lv_f(d, 10.0, 35.0)) + THAICUC_HI * lv_f(d, 25.0, 45.0)))
 			emit({"t": "passive", "i": d.idx, "s": "Thái Cực"})
 		if d.sect.get("passive", "") == "cuong_nhu":
 			if d.ripost <= 0:

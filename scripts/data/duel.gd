@@ -3,12 +3,26 @@ extends RefCounted
 ## Tỉ Võ: asynchronous duels against other players' "shadows" (their hero
 ## snapshot, played by the AI). Weekly seasons, one Firestore collection each:
 ## duel_<yyyy>w<ww>/{uid} = {data (snapshot JSON), score, name, sect, level, power}.
-## h.duel = {season, score, tickets, day, wins, losses, last_season, last_score}
+## h.duel = {season, score, tickets, day, wins, losses, last_season, last_score,
+##   pub (season this hero's shadow reached the board), last_pub, last_n (fights),
+##   rk (season whose place reward was taken), best_place}
+## 1.9.0: besides the tier reward, the final top 100 of a season get a place
+## reward (PLACES) the next time they open Tỉ Võ: place = docs with a higher
+## score in that season's collection + 1 (Cloud.count_above).
 
 const START := 1000
 const TICKETS := 10
 const K := 32.0
 const AI := 0.75
+## Place reward: [last place of the band, reward]. Needs MIN_FIGHTS fights that season.
+const PLACES := [
+	[1, {"jade": 120, "mats": {"star": 5, "charm": 3, "dan": 10}}],
+	[3, {"jade": 80, "mats": {"star": 3, "charm": 2, "dan": 6}}],
+	[10, {"jade": 50, "mats": {"star": 2, "charm": 1, "dan": 4}}],
+	[30, {"jade": 30, "mats": {"star": 1, "wash": 2}}],
+	[100, {"jade": 15, "mats": {"wash": 1, "iron": 15}}],
+]
+const MIN_FIGHTS := 5
 
 static func season(t := -1.0) -> String:
 	# ISO-like week number, counted from Monday
@@ -51,6 +65,9 @@ static func ensure(h: Dictionary) -> Dictionary:
 		if int(d.wins) + int(d.losses) > 0:
 			d.last_season = d.season
 			d.last_score = int(d.score)
+			d.last_n = int(d.wins) + int(d.losses)
+			# saves from before 1.9.0 never noted "pub": count them in unless hidden
+			d.last_pub = str(d.get("pub", "")) == str(d.season) or (not d.has("pub") and not Ranks.hidden())
 		d.season = season()
 		d.score = START
 		d.wins = 0
@@ -78,6 +95,41 @@ static func claim_season_reward(h: Dictionary) -> int:
 		h.jade = int(h.jade) + j
 		h.duel.paid = h.duel.last_season
 	return j
+
+## Place band reward ({} past the top 100).
+static func place_reward(place: int) -> Dictionary:
+	for p in PLACES:
+		if place >= 1 and place <= int(p[0]):
+			return Dictionary(p[1]).duplicate(true)
+	return {}
+
+## Last season's place reward is still to be looked up.
+static func rank_claimable(h: Dictionary) -> bool:
+	var d := ensure(h)
+	return str(d.get("last_season", "")) != "" and str(d.get("rk", "")) != str(d.last_season) and str(d.last_season) < season() \
+		and bool(d.get("last_pub", false)) and int(d.get("last_n", 0)) >= MIN_FIGHTS
+
+## Looks up where the hero finished last season and gives the band's reward.
+## {place, rewards} (rewards {} past the top 100) | {} nothing to do | {err}.
+static func claim_rank(h: Dictionary) -> Dictionary:
+	if not rank_claimable(h) or not Cloud.enabled() or Ban.active():
+		return {}
+	var d := ensure(h)
+	var s := str(d.last_season)
+	var above := await Cloud.count_above(collection(s), "score", int(d.last_score))
+	if above < 0:
+		return {"err": "offline"}
+	if not rank_claimable(h) or str(d.last_season) != s:   # double open meanwhile
+		return {}
+	var place := above + 1
+	d.rk = s
+	var rw := place_reward(place)
+	h.jade = int(h.jade) + int(rw.get("jade", 0))
+	Mats.give(h, rw.get("mats", {}))
+	if place <= 100 and (int(d.get("best_place", 0)) <= 0 or place < int(d.best_place)):
+		d.best_place = place
+	Funnel.event("duel_place_" + ("1" if place == 1 else ("10" if place <= 10 else ("100" if place <= 100 else "out"))))
+	return {"place": place, "rewards": rw, "season": s}
 
 ## What other players fight: stats, equipped skills and looks of this hero.
 static func snapshot(h: Dictionary) -> Dictionary:
@@ -198,4 +250,6 @@ static func publish(h: Dictionary) -> void:
 	if Ban.active():
 		return
 	if Cloud.enabled() and not Ranks.hidden():
-		await Cloud.put_my_doc(collection(), fields(h))
+		var s := season()
+		if await Cloud.put_my_doc(collection(s), fields(h)):
+			h.duel["pub"] = s

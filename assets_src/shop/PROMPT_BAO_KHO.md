@@ -19,3 +19,16 @@ A sheet of 7 shop item icons for a Vietnamese wuxia mobile fighting game, painte
 6) A "no ads" charm: a golden temple bell with a red tassel sealed by a crossed-out paper scroll and a jade seal, calm blue glow.
 7) Unlocking hero slots: an ancient bronze key and an open wooden scroll case revealing two empty glowing scroll slots, warm gold.
 ```
+
+---
+
+# Icon Lệnh Bài Hào Kiệt (1.9.0, sản phẩm `lenh_bai`) — ChatGPT, 1 icon
+
+Dán prompt dưới vào ChatGPT, lưu ảnh thành `assets_src/shop/lenh_bai.png` rồi báo Claude cắt ra
+`assets/ui/shop/lenh_bai.png` (256), `store/iap/lenh_bai.png` (512, nền tối) và `store/iap-ios/lenh_bai.png` (1024, không trong suốt).
+
+```
+A single shop item icon for a Vietnamese wuxia mobile fighting game, painted ink-wash style with rich color and gold accents, same style as premium mobile RPG store icons. One object centred, no frame, no ring, no text, no letters, no numbers, no human faces. Transparent background (PNG). Canvas 1024x1024.
+
+The object: an imperial martial-arts command token — a tall rounded rectangular plaque of polished bronze and red lacquer, carved with a coiling golden dragon around a blank jade medallion in the centre, a red silk tassel with a jade bead hanging from the top, faint golden light rays behind it, a few glowing green jade stones at its foot.
+```

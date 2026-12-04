@@ -78,6 +78,7 @@ static func add(h: Dictionary, n: int) -> int:
 	m.today = int(m.today) + got
 	m.pts = mini(WEEK_MAX, int(m.pts) + got)
 	m.best = maxi(int(m.get("best", 0)), int(m.pts))
+	LenhBai.add(h, got)   # Lệnh Bài points follow the công (same day cap)
 	return got
 
 static func pts(h: Dictionary) -> int:
