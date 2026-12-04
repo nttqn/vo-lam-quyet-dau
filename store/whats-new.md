@@ -2,6 +2,38 @@
 
 Play: ≤ 500 ký tự mỗi ngôn ngữ. App Store: ô "What's New in This Version" của từng localization.
 
+## 1.8.1 (24)
+
+Cùng một nội dung cho Google Play và App Store.
+
+**vi-VN / Vietnamese**
+• Học đỡ đòn dễ hơn: khi đối thủ vung tay, thời gian chậm lại cho bạn kịp kéo cần về sau. Đỡ được thưởng ngay nội lực.
+• Quà Tái Ngộ: lần điểm danh thứ hai tặng Vũ khí bậc Bảo và 20 Ngọc.
+• Vùng 1: thua một trận, Quyết Chí tăng gấp đôi.
+• Cân bằng môn phái: Võ Đang mạnh hơn ở cấp thấp, Đường Môn mạnh dần từ cấp 25, Kim Chung Tráo của Thiếu Lâm giảm dần từ cấp 25.
+• Hiệu ứng đánh trúng không còn giật ở đòn đầu tiên của trận.
+
+**en-US / English (U.S.)**
+• Blocking is easier to learn: when the foe winds up, time slows so you can pull the stick back. A block gives Qi right away.
+• Welcome Back gift: your second check-in brings a Rare weapon and 20 Jade.
+• Region 1: a lost duel gives double Resolve.
+• Sect balance: Wudang is stronger at low levels, Tang Clan grows stronger from level 25, Shaolin's Golden Bell Shield tapers from level 25.
+• Hit effects no longer stutter on the first blow of a fight.
+
+**zh-TW / Chinese (Traditional)**
+• 格擋更好學：對手出招時時間放慢，讓你來得及把搖桿往後拉。成功格擋立即獲得內力。
+• 重逢禮物：第二次簽到贈送寶品級武器與 20 玉。
+• 第一區：輸一場，決志加倍。
+• 門派平衡：武當低等級更強，唐門 25 級起逐漸增強，少林金鐘罩 25 級起逐漸減弱。
+• 每場第一次命中不再出現特效卡頓。
+
+**ko-KR / Korean**
+• 방어 배우기가 쉬워졌습니다: 상대가 공격을 준비하면 시간이 느려져 스틱을 뒤로 당길 수 있습니다. 막으면 바로 내력 획득.
+• 재회 선물: 두 번째 출석 시 보 등급 무기와 옥 20개.
+• 1지역: 패배하면 결의가 두 배로 쌓입니다.
+• 문파 밸런스: 무당은 낮은 레벨에서 강해지고, 당문은 25레벨부터 점점 강해지며, 소림 금종조는 25레벨부터 점차 약해집니다.
+• 전투 첫 타격 때 효과가 끊기던 현상 수정.
+
 ## 1.8.0 (23)
 
 Cùng một nội dung cho Google Play và App Store.

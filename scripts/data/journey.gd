@@ -237,8 +237,10 @@ static func grit(h: Dictionary, r: int, s: int) -> int:
 static func grit_pct(n: int) -> int:
 	return int(round(n * GRIT_STEP * 100.0))
 
+## 1.8.1: region 1 counts every loss twice (+12%), the funnel lost a quarter of
+## the new players on each of its first duels.
 static func grit_lost(h: Dictionary, r: int, s: int) -> void:
-	h.grit = {"id": stage_id(r, s), "n": mini(GRIT_MAX, grit(h, r, s) + 1)}
+	h.grit = {"id": stage_id(r, s), "n": mini(GRIT_MAX, grit(h, r, s) + (2 if r == 0 else 1))}
 
 ## Ad tries left today. h.grit_ad = {day, n}
 static func grit_ad_left(h: Dictionary) -> int:

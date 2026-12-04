@@ -53,14 +53,15 @@ func _build() -> void:
 		var claimed := i < done_upto
 		var is_today := i == today
 		var bg := Color(0.16, 0.11, 0.05, 0.95) if is_today else Color(0.08, 0.06, 0.07, 0.92)
-		var card := UI.panel(bg, UI.GOLD if is_today or i == 6 else UI.GOLD_D)
+		var rw := Checkin.reward(h, i)
+		var gift := rw.has("weapon")   # Quà Tái Ngộ on day 2
+		var card := UI.panel(bg, UI.GOLD if is_today or i == 6 or gift else UI.GOLD_D)
 		card.custom_minimum_size = Vector2(150, 190)
 		var cv := UI.vbox(6)
 		card.add_child(cv)
-		var d := UI.label(L.f("Ngày %d", (i + 1)), 22, UI.GOLD if is_today else UI.PAPER, UI.bold)
+		var d := UI.label(L.t("Quà Tái Ngộ") if gift else L.f("Ngày %d", (i + 1)), 22 if not gift else 19, UI.GOLD if is_today or gift else UI.PAPER, UI.bold)
 		d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(d)
-		var rw := Checkin.reward(h, i)
 		var lines := Checkin.text(rw).split(" · ")
 		var l := UI.label("\n".join(lines), 17, Color(0.9, 0.86, 0.78))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -74,7 +75,7 @@ func _build() -> void:
 			card.modulate = Color(1, 1, 1, 0.55)
 		_row.add_child(card)
 	_btn.disabled = not can
-	_btn.text = "Nhận quà hôm nay" if can else "Mai quay lại nhé"
+	_btn.text = "Nhận quà hôm nay" if can else ("Mai nhận Vũ khí bậc Bảo!" if Checkin.return_gift_tomorrow(h) else "Mai quay lại nhé")
 
 func _claim() -> void:
 	var rw := Checkin.claim(Game.hero)

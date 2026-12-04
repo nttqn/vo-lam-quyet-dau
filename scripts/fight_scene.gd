@@ -111,6 +111,7 @@ func _ready() -> void:
 	add_child(arena)
 	fx = Fx.new()
 	add_child(fx)
+	fx.warm_up.call_deferred()
 	for i in 2:
 		var side: Dictionary = cfg.p if i == 0 else cfg.e
 		var v := FighterView.new(sim.f[i], side.look)
@@ -770,6 +771,12 @@ func _finish(won: bool, forfeit := false) -> void:
 		Game.save_settings()
 		if Perf.struggling:
 			Funnel.device("fq_%s_l%d_floor" % [Gfx.gpu_family(), Gfx.choice()])
+		# 1.8.1: where the frame goes (CPU work vs GPU) on slow phones and in
+		# the first fight, so the next perf step is aimed, not guessed
+		if (Perf.struggling or _first_fight) and Perf.fight_avg() > 0.0:
+			var fq0 := "fq_%s_l%d_" % [Gfx.gpu_family(), Gfx.choice()]
+			Funnel.device(fq0 + "cpu" + Perf.bucket(Perf.cpu_ms()))
+			Funnel.device(fq0 + "gpu" + Perf.bucket(Perf.gpu_ms()))
 	if watching():
 		Engine.time_scale = 1.0
 		# the same fight again, to the frame: same winner, same health left

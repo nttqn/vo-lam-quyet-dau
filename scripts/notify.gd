@@ -9,7 +9,9 @@ extends RefCounted
 
 const _PLUGIN := "VLNotify"
 const HOUR := 19
-const IDS := [101, 103, 107]
+const IDS := [101, 102, 103, 107]
+## Days ahead of each reminder. 1.8.1 added day 2: D1 18% fell to 10% on D2.
+const AHEAD := [1, 2, 3, 7]
 static var _p: Object = null
 static var _looked := false
 
@@ -56,7 +58,7 @@ static func on_background() -> void:
 	for i in IDS.size():
 		var m := message(Game.hero, i)
 		if not m.is_empty():
-			p.schedule(IDS[i], seconds_to(HOUR, [1, 3, 7][i]), m.title, m.body)
+			p.schedule(IDS[i], seconds_to(HOUR, AHEAD[i]), m.title, m.body)
 
 ## Seconds from now until `hour`:00 local time, `days` days ahead.
 static func seconds_to(hour: int, days: int) -> int:
@@ -66,9 +68,18 @@ static func seconds_to(hour: int, days: int) -> int:
 	var day_start := local - posmod(local, 86400)
 	return day_start + days * 86400 + hour * 3600 - local
 
-## Reminder i (0 = tomorrow, 1 = three days, 2 = a week) for hero h.
+## Reminder i (0 = tomorrow, 1 = two days, 2 = three days, 3 = a week) for hero h.
 static func message(h: Dictionary, i: int) -> Dictionary:
 	var name := str(h.get("name", "Hiệp khách"))
+	if i <= 1 and Checkin.return_gift_tomorrow(h):
+		return {"title": "Quà Tái Ngộ đang chờ",
+			"body": L.f("%s, điểm danh hôm nay nhận ngay %s!", [name, Checkin.text(Checkin.reward(h, 1))])}
+	if i == 1:
+		var nx2 := next_stage(h)
+		if not nx2.is_empty():
+			return {"title": L.f("%s vẫn đang chờ", nx2.foe),
+				"body": L.f("%s, trận kế ở %s chưa có người thắng. Quà điểm danh hôm nay cũng đã sẵn sàng!", [name, nx2.region])}
+		return {"title": "Quà điểm danh đang chờ", "body": L.f("%s, quà điểm danh hôm nay đã sẵn sàng.", name)}
 	if i == 0:
 		if Revenge.pending() > 0:
 			return {"title": "Món nợ Tỉ Võ chưa trả", "body": L.f("%d cao thủ đã thắng bóng của %s. Vào Phục Thù, không tốn lượt, thắng thêm nửa số điểm!", [Revenge.pending(), name])}
@@ -85,7 +96,7 @@ static func message(h: Dictionary, i: int) -> Dictionary:
 			return {"title": L.f("%s đang chờ %s", [nx.foe, name]),
 				"body": L.f("Trận kế ở %s: %s — %s. Thắng để lên cấp và nhận trang bị mới!", [nx.region, nx.foe, nx.title])}
 		return {"title": "Quà điểm danh đang chờ", "body": L.f("%s, quà điểm danh hôm nay đã sẵn sàng.", name)}
-	if i == 1:
+	if i == 2:
 		return {"title": L.f("Giang hồ nhắc tên %s", name),
 			"body": "Đã ba ngày vắng bóng. Quà điểm danh, Lôi Đài và Tháp Thí Luyện vẫn đang chờ."}
 	return {"title": "Võ lâm chưa có hồi kết",

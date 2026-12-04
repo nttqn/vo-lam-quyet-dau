@@ -30,6 +30,36 @@ func _unshaded(col: Color, add := true) -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _pin(m)
 
+## 1.8.1 shader warm-up: the first spark, ring or damage number of a session
+## compiled its shader in the middle of the fight (a hitch on weak phones,
+## right when the first blow lands). Fire one of each, nearly black and
+## additive, far behind the arena during the walk-in, so they compile then.
+static var _warmed := false
+
+func warm_up() -> void:
+	if _warmed or Diag.on("no_warm"):
+		return
+	_warmed = true
+	var dim := Color(0.004, 0.004, 0.004, 0.02)
+	var at := Vector3(0, 1.2, -120)
+	var n0 := get_child_count()
+	spark(at, dim, true, "hit")
+	halo(at, dim, 0.5, 0.1)
+	ring(at, dim)
+	ground_ring(0.0, dim)
+	dust(0.0)
+	_slash_line(at, dim)
+	number(at, 1, false, dim)
+	number(at, 1, true, dim)
+	text(at, "·", dim)
+	for i in range(n0, get_child_count()):
+		var c := get_child(i) as Node3D
+		if c:
+			c.position = Vector3(c.position.x, c.position.y, -120)
+			if c is Label3D:
+				(c as Label3D).modulate = dim
+				(c as Label3D).outline_modulate = Color(0, 0, 0, 0.02)
+
 func spark(pos: Vector3, col: Color, heavy: bool, fx: String) -> void:
 	var p := CPUParticles3D.new()
 	p.one_shot = true

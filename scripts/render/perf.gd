@@ -34,7 +34,19 @@ static var test := false         # tools/perf_check.gd: run on desktop too
 static func on() -> bool:
 	return test or (OS.has_feature("mobile") and not Diag.on("no_perf"))
 
+## 1.8.1 frame-time split over the whole fight, summed per live frame:
+## CPU = scripts + physics + render setup and submit; GPU = the measured
+## render time (0 where the driver cannot time it).
+static var _cpu := 0.0
+static var _gpu := 0.0
+
 static func begin_fight() -> void:
+	_cpu = 0.0
+	_gpu = 0.0
+	if on():
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree:
+			RenderingServer.viewport_set_measure_render_time(tree.root.get_viewport_rid(), true)
 	_t = 0.0
 	_n = 0
 	_good = 0
@@ -48,6 +60,22 @@ static func begin_fight() -> void:
 static func fight_avg() -> float:
 	return _fn / _ft if _ft > 5.0 else 0.0
 
+## Average CPU / GPU milliseconds per live frame of the last fight.
+static func cpu_ms() -> float:
+	return _cpu / _fn if _fn > 0 else 0.0
+
+static func gpu_ms() -> float:
+	return _gpu / _fn if _fn > 0 else 0.0
+
+## Funnel bucket for a frame-time part: na (not measured), lt8, lt16, lt25, lt40, ge40.
+static func bucket(ms: float) -> String:
+	if ms <= 0.01:
+		return "na"
+	for b in [8, 16, 25, 40]:
+		if ms < b:
+			return "lt%d" % b
+	return "ge40"
+
 ## The last fight ran well: average at least 85% of the level's target.
 static func ran_well() -> bool:
 	var a := fight_avg()
@@ -60,6 +88,11 @@ static func tick(delta: float) -> void:
 	_fn += 1
 	if not on():
 		return
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree:
+		var vp := tree.root.get_viewport_rid()
+		_cpu += (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0 			+ RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(vp)
+		_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 	_t += delta
 	_n += 1
 	if _t < WIN:

@@ -221,6 +221,10 @@ func _ready() -> void:
 		body.add_child(UI.label(L.f("Bạn vừa tung tuyệt kỹ %s. Đạt cấp %d sẽ chính thức học được!", [um.name, int(um.lvl)]), 21, Color(1.0, 0.8, 0.35), UI.bold))
 	if out.has("unlock"):
 		body.add_child(UI.label(L.f("Mở khóa vùng mới: %s", out.unlock), 22, UI.GOLD, UI.bold))
+	if Checkin.return_gift_tomorrow(h):   # 1.8.1: day one ends with a reason to come back
+		var tg := UI.label(L.f("Ngày mai quay lại nhận Quà Tái Ngộ: %s!", Checkin.text(Checkin.reward(h, 1))), 20, Color(1.0, 0.86, 0.35), UI.bold)
+		tg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(tg)
 	if int(out.get("grit", 0)) > 0:
 		body.add_child(UI.label(L.f("Quyết Chí: lần tới đấu trận này, sinh lực, công và nội công +%d%%", Journey.grit_pct(int(out.grit))), 21, Color(1.0, 0.75, 0.35), UI.bold))
 	if out.mode == "stage" and not out.won and not out.get("nm", false) and int(out.get("grit", 0)) > 0 and int(out.grit) < Journey.GRIT_MAX and Journey.grit_ad_left(h) > 0:

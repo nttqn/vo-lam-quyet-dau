@@ -15,6 +15,12 @@ const CYCLE := [
 	{"jade": 30, "mats": {"star": 1, "charm": 1}},
 ]
 
+## 1.8.1 Quà Tái Ngộ: the hero's second check-in ever also gives a weapon
+## (D1 return 18%, D2 10%). Told in advance on the result screen and in the
+## tomorrow reminder, so day one ends with a reason to come back.
+const RETURN_WEAPON := 2     # Items.RARITY index: Bảo
+const RETURN_JADE := 20
+
 static func state(h: Dictionary) -> Dictionary:
 	if not (h.get("checkin") is Dictionary):
 		h.checkin = {"day": "", "n": 0}
@@ -47,7 +53,19 @@ static func cycle_day(h: Dictionary) -> int:
 static func reward(h: Dictionary, i: int) -> Dictionary:
 	var c: Dictionary = CYCLE[i]
 	var gold := int(c.g) * int(h.level) + 300 if c.has("g") else 0
-	return {"gold": gold, "jade": int(c.get("jade", 0)), "mats": Dictionary(c.get("mats", {})).duplicate(), "exp": 0}
+	var rw := {"gold": gold, "jade": int(c.get("jade", 0)), "mats": Dictionary(c.get("mats", {})).duplicate(), "exp": 0}
+	if i == 1 and return_gift_ahead(h):
+		rw["weapon"] = RETURN_WEAPON
+		rw.jade = int(rw.jade) + RETURN_JADE
+	return rw
+
+## The second check-in has not been claimed yet (first cycle only).
+static func return_gift_ahead(h: Dictionary) -> bool:
+	return days(h) <= 1
+
+## Day one is claimed and Quà Tái Ngộ waits for tomorrow.
+static func return_gift_tomorrow(h: Dictionary) -> bool:
+	return days(h) == 1 and not can_claim(h)
 
 ## Claims today's reward; {} if already claimed.
 static func claim(h: Dictionary) -> Dictionary:
@@ -60,11 +78,16 @@ static func claim(h: Dictionary) -> Dictionary:
 	h.gold = int(h.gold) + int(rw.gold)
 	h.jade = int(h.jade) + int(rw.jade)
 	Mats.give(h, rw.mats)
+	if rw.has("weapon"):
+		h.bag.append(Items.drop("weapon", Path7.weapon_tier(h), int(rw.weapon)))
+		Funnel.device("f_return_gift")
 	return rw
 
 ## One line, e.g. "1.500 Vàng · 6 Huyền Thiết".
 static func text(rw: Dictionary) -> String:
 	var parts := []
+	if rw.has("weapon"):
+		parts.append(L.f("Vũ khí bậc %s", L.t(Items.RARITY[int(rw.weapon)])))
 	if int(rw.get("gold", 0)) > 0:
 		parts.append(L.f("%s Vàng", UI.fmt(int(rw.gold))))
 	if int(rw.get("jade", 0)) > 0:

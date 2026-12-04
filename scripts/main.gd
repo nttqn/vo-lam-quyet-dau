@@ -129,6 +129,12 @@ func _ready() -> void:
 				fcfg.e = Journey.stage_side(0, 0)
 				fcfg["taunt"] = Journey.taunt(0, 0)
 				fcfg.rounds = 1
+			if "--blocktip" in args:   # 1.8.1 block lesson: the hero stands still (no autoplay) and gets hit
+				fcfg.erase("autoplay")
+				fcfg["teach_block"] = true
+				Game.hero = Hero.create("Thử", ps)
+				fcfg.p = Hero.side(Game.hero)
+				fcfg.e = Journey.stage_side(0, 2)
 			if _arg(args, "--mood=") != "":
 				fcfg["mood"] = _arg(args, "--mood=")
 			if "--trysk" in args:
@@ -598,6 +604,8 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 			Game.goto(t)
 			t.ui.add_child.call_deferred(HelpPanel.new())
 		"result":
+			if "--returngift" in args:   # 1.8.1: day one claimed, Quà Tái Ngộ tomorrow
+				Game.hero.checkin = {"day": Daily.today(), "n": 1}
 			Game.goto(ResultScreen.new({"mode": "stage", "r": 1, "s": 5, "won": true, "stars": 2,
 				"res": {"max_combo": 7, "seconds": 74, "perf_low": "--perflow" in args}, "rewards": {"exp": 420, "gold": 380, "jade": 3},
 				"levels": 1, "book": "manh", "drop": Items.make("weapon", 3, 2, 0), "unlock": "Trường Giang Độ Khẩu"}))
@@ -816,7 +824,11 @@ func _unlock_test() -> void:
 	ok = c.call("3 ad tries a day", Journey.grit_ad_left(h) == 3) and ok
 	Journey.grit_lost(h, 0, 3)
 	Journey.grit_ad(h, 0, 3)
-	ok = c.call("ad adds 2 steps", Journey.grit(h, 0, 3) == 3 and Journey.grit_ad_left(h) == 2) and ok
+	# 1.8.1: region 1 counts each loss twice (1 loss + 2-step ad = 2 + 4, capped at 5)
+	ok = c.call("ad adds 2 steps", Journey.grit(h, 0, 3) == 5 and Journey.grit_ad_left(h) == 2) and ok
+	Journey.grit_lost(h, 1, 3)
+	Journey.grit_ad(h, 1, 3)
+	ok = c.call("ad adds 2 steps (region 2)", Journey.grit(h, 1, 3) == 3) and ok
 	for k in 5:
 		Journey.grit_ad(h, 0, 3)
 	ok = c.call("capped", Journey.grit(h, 0, 3) == Journey.GRIT_MAX and Journey.grit_ad_left(h) == 0) and ok
