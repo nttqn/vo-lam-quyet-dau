@@ -108,6 +108,11 @@ static func track(h: Dictionary) -> void:
 		if not s in sent and not s in wait:
 			wait.append(s)
 			Analytics.event(s)
+			# Google Ads in-app action: the step-by-step hub has shown the main
+			# modes by level 5. Firebase standard name; once per phone, like f_lv5
+			# (phones past it before this build never send it).
+			if s == "f_lv5":
+				Analytics.event("tutorial_complete")
 			grew = true
 	if grew:
 		Game.settings["funnel_wait"] = wait
