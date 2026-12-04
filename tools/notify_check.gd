@@ -17,6 +17,9 @@ func _ready() -> void:
 			print("lv%d #%d %s | %s" % [int(h.level), i, m.title, m.body])
 	for d in Notify.AHEAD:
 		print("19:00 +%dd in %.1f h" % [d, Notify.seconds_to(19, d) / 3600.0])
+	# Boss Thế Giới rotation (1.8.1: three bosses from WBoss.ROT_START, own collection when unlike older apps)
+	for d in ["2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]:
+		print("wb %s new=%s old=%s coll=%s" % [d, WBoss.rotation(d).id, WBoss.legacy(d).id, WBoss.collection(d)])
 	var gift := str(Journey.gift(0, 1)[0])
 	print("gift s2: ", gift, " ", Items.item_name(Items.drop(gift, 1, 1), Sects.get_sect("vo_dang").style))
 	# khóa tài khoản: timestamp parsing, expiry, text (settings restored after)

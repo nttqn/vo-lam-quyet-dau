@@ -43,15 +43,16 @@ service cloud.firestore {
       return level >= 1 && level <= 80 && power >= 0 && power <= 45 * level + 5200
         && power <= 160 * level + 1900;
     }
-    // Boss Thế Giới: wb_<yyyymmdd>/{uid}_{slot} = that hero's damage today.
+    // Boss Thế Giới: wb_<yyyymmdd>[_<boss id>]/{uid}_{slot} = that hero's damage today
+    // (1.8.1: a day whose boss differs from older apps' gets the _<boss id> suffix).
     // At most 4 tries a day (3 + 1 ad) and 50,000 damage a try; tries and
     // damage only grow. The pool = sum(dmg) of the day's collection.
     match /{coll}/{id} {
-      allow read: if request.auth != null && coll.matches('wb_[0-9]{8}');
-      allow delete: if request.auth != null && coll.matches('wb_[0-9]{8}') && myHero(id);
-      allow create: if request.auth != null && coll.matches('wb_[0-9]{8}') && myHero(id)
+      allow read: if request.auth != null && coll.matches('wb_[0-9]{8}(_[a-z_]+)?');
+      allow delete: if request.auth != null && coll.matches('wb_[0-9]{8}(_[a-z_]+)?') && myHero(id);
+      allow create: if request.auth != null && coll.matches('wb_[0-9]{8}(_[a-z_]+)?') && myHero(id)
         && goodWb(request.resource.data) && !banned();
-      allow update: if request.auth != null && coll.matches('wb_[0-9]{8}') && myHero(id)
+      allow update: if request.auth != null && coll.matches('wb_[0-9]{8}(_[a-z_]+)?') && myHero(id)
         && goodWb(request.resource.data)
         && request.resource.data.tries >= resource.data.tries
         && request.resource.data.dmg >= resource.data.dmg && !banned();

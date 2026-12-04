@@ -1,6 +1,6 @@
 class_name WBoss
 extends RefCounted
-## Boss Thế Giới: one giant boss a day (rotation of the 2 in LIST), every player chips at the
+## Boss Thế Giới: one giant boss a day (rotation of LIST, see rotation()), every player chips at the
 ## same server-side health pool. A try is a 90 s fight against a towering
 ## boss with Bá Thể (poise; Fighter.poise_max): score = damage dealt. Each
 ## hero gets TRIES a day (+AD_MAX by rewarded ad). Rewards: per try (scaled
@@ -32,10 +32,23 @@ const LIST := [
 	{"id": "bang_phach", "name": "Băng Phách Kiếm Quân", "title": "Chúa Tể Tuyết Sơn", "sect": "vo_dang",
 		"model": "Boss_BangPhach", "tint": Color(0.7, 0.88, 1.15), "theme": "snow", "aura": Color(0.5, 0.8, 1.0),
 		"desc": "Kiếm khách bị phong ấn trong băng trăm năm, toàn thân giáp băng. Mỗi đường kiếm mang theo hàn khí thấu xương."},
+	# 1.8.1: third boss, a ranged one (the other two close in)
+	{"id": "van_doc", "name": "Vạn Độc Diêm Quân", "title": "Chủ Nhân Độc Cốc", "sect": "duong_mon",
+		"model": "Boss_VanDoc", "tint": Color(0.72, 1.0, 0.6), "theme": "night", "aura": Color(0.5, 1.0, 0.3),
+		"desc": "Lão quái luyện độc trăm năm trong Độc Cốc, da thịt đã hóa xanh vì độc. Ám khí tẩm kịch độc bay ra như mưa, đứng xa cũng không thoát."},
 ]
+## Up to 1.8.0 the rotation was the first LEGACY bosses; from ROT_START all of
+## LIST rotate, starting with the newest. A day whose boss differs from what an
+## older app shows gets its own collection (wb_<date>_<id>), so the two never
+## share a pool or a board while players update.
+const LEGACY := 2
+const ROT_START := "2026-12-07"
 
 static func collection(date := "") -> String:
-	return "wb_" + (date if date != "" else Daily.today()).replace("-", "")
+	var d := date if date != "" else Daily.today()
+	var base := "wb_" + d.replace("-", "")
+	var b := rotation(d)
+	return base if str(b.id) == str(legacy(d).id) else base + "_" + str(b.id)
 
 static func day_index(date := "") -> int:
 	var d := date if date != "" else Daily.today()
@@ -46,7 +59,19 @@ static var test_pick := -1   # -- --wb=<i>: show / fight boss i (tests)
 static func today_boss(date := "") -> Dictionary:
 	if test_pick >= 0:
 		return LIST[test_pick % LIST.size()]
-	return LIST[posmod(day_index(date), LIST.size())]
+	return rotation(date)
+
+## The day's boss by date alone.
+static func rotation(date := "") -> Dictionary:
+	var di := day_index(date)
+	var start := day_index(ROT_START)
+	if di < start:
+		return legacy(date)
+	return LIST[posmod(di - start + LIST.size() - 1, LIST.size())]
+
+## The boss an app from 1.8.0 or older shows that day.
+static func legacy(date := "") -> Dictionary:
+	return LIST[posmod(day_index(date), LEGACY)]
 
 static func ensure(h: Dictionary) -> Dictionary:
 	var w: Dictionary = h.get("wboss", {})

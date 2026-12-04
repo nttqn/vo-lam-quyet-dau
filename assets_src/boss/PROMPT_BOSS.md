@@ -1,6 +1,6 @@
 # Prompt tạo Boss Thế Giới (ChatGPT) → Meshy Pro
 
-Game dùng **2 boss** luân phiên mỗi ngày: Đồng Giáp La Hán và Băng Phách Kiếm Quân.
+Game dùng **3 boss** luân phiên mỗi ngày (từ 1.8.1): Đồng Giáp La Hán, Băng Phách Kiếm Quân, Vạn Độc Diêm Quân.
 
 Boss trong game được **phóng to 1,6 lần bằng code** và có hào quang màu riêng, nên
 model cứ làm cao bình thường (~1,7 m khi Áp rig). Thứ làm boss "mới lạ" là
@@ -25,6 +25,7 @@ Vũ khí (côn, kiếm, song đao, ám khí) do game tự gắn vào tay — **m
 |---|---|---|
 | Đồng Giáp La Hán | `Boss_DongGiap.fbx` | Thiếu Lâm (côn) |
 | Băng Phách Kiếm Quân | `Boss_BangPhach.fbx` | Võ Đang (kiếm) |
+| Vạn Độc Diêm Quân | `Boss_VanDoc.fbx` | Đường Môn (song đao + ám khí) |
 
 ## Lưu ý để rig không lỗi
 - **Phải là dáng người** (2 tay, 2 chân, 1 đầu). KHÔNG đuôi, KHÔNG cánh, KHÔNG tay thứ 3 —
@@ -55,4 +56,9 @@ An ancient bronze temple guardian statue come to life, shaped like a giant Shaol
 **Băng Phách Kiếm Quân** — `Boss_BangPhach.fbx`
 ```
 A frozen ancient sword lord: tall armored warrior encased in jagged pale-blue ice armor over a dark navy tunic, frost crystals growing on the shoulders and forearms, a crown of short ice shards on the head, pale grey-blue skin, long white beard frozen stiff and short, glowing icy-blue eyes, ice-plated greaves and boots, faint frost mist texture on the armor.
+```
+
+**Vạn Độc Diêm Quân** — `Boss_VanDoc.fbx` (đính kèm ảnh **Đường Môn** đã làm thay cho ảnh Thiếu Lâm)
+```
+An ancient poison master of the Tang clan grown into a monster: tall, lean but muscular giant with sickly pale jade-green skin and dark green veins, glowing poison-green eyes, a bone-white demon half-mask with carved fangs covering the mouth and nose, short spiky black hair tied in a tight topknot. Tight dark purple leather armor with a bandolier of small glowing green glass poison vials strapped flat across the chest, snake-scale shoulder plates hugging the shoulders, forearm bracers lined with small flat throwing-knife sheaths, glowing green poison cracks running down the arms, a short dark tasset skirt over black wrapped trousers tucked into dark armored boots.
 ```
