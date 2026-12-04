@@ -7,20 +7,20 @@ Play: ≤ 500 ký tự mỗi ngôn ngữ. App Store: ô "What's New in This Vers
 Cùng một nội dung cho Google Play và App Store.
 
 **vi-VN / Vietnamese**
-• Boss Thế Giới mới: Vạn Độc Diêm Quân, chủ nhân Độc Cốc, ám khí tẩm độc bay như mưa. Ba boss thay nhau mỗi ngày.
-• Học đỡ đòn dễ hơn: khi đối thủ vung tay, thời gian chậm lại cho bạn kịp kéo cần về sau. Đỡ được thưởng ngay nội lực.
+• Boss Thế Giới mới: Vạn Độc Diêm Quân, ám khí tẩm độc bay như mưa. Ba boss luân phiên mỗi ngày.
+• Học đỡ đòn dễ hơn: đối thủ vung tay thì thời gian chậm lại để bạn kịp kéo cần về sau.
 • Quà Tái Ngộ: lần điểm danh thứ hai tặng Vũ khí bậc Bảo và 20 Ngọc.
 • Vùng 1: thua một trận, Quyết Chí tăng gấp đôi.
-• Cân bằng môn phái: Võ Đang mạnh hơn ở cấp thấp, Đường Môn mạnh dần từ cấp 25, Kim Chung Tráo của Thiếu Lâm giảm dần từ cấp 25.
+• Võ Đang mạnh hơn ở cấp thấp, Đường Môn mạnh dần từ cấp 25, Kim Chung Tráo (Thiếu Lâm) giảm dần từ cấp 25.
 • Hiệu ứng đánh trúng không còn giật ở đòn đầu tiên của trận.
 
 **en-US / English (U.S.)**
-• New World Boss: the Myriad Venom King, master of Venom Valley, whose poisoned hidden weapons fall like rain. Three bosses now rotate daily.
-• Blocking is easier to learn: when the foe winds up, time slows so you can pull the stick back. A block gives Qi right away.
-• Welcome Back gift: your second check-in brings a Rare weapon and 20 Jade.
+• New World Boss: the Myriad Venom King, whose poisoned darts fall like rain. Three bosses rotate daily.
+• Easier to learn blocking: time slows as the foe winds up, so you can pull the stick back.
+• Welcome Back gift: a Rare weapon and 20 Jade on your second check-in.
 • Region 1: a lost duel gives double Resolve.
-• Sect balance: Wudang is stronger at low levels, Tang Clan grows stronger from level 25, Shaolin's Golden Bell Shield tapers from level 25.
-• Hit effects no longer stutter on the first blow of a fight.
+• Wudang is stronger at low levels; from level 25 Tang Clan grows stronger and Shaolin's Golden Bell Shield tapers.
+• No more stutter on a fight's first hit.
 
 **zh-TW / Chinese (Traditional)**
 • 全新世界首領：萬毒閻君，毒谷之主，淬毒暗器如雨般飛來。三位首領每日輪替。
