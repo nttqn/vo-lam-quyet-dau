@@ -523,6 +523,14 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 				WBoss.ensure(Game.hero).dmg = 24800
 				WBoss.ensure(Game.hero).best = 24800
 			Game.goto(wbs)
+			var rk_arg := _arg(args, "--rank=")
+			if rk_arg != "":   # layout check: the long rank + reward line once loaded
+				WBoss.ensure(Game.hero).dmg = 14261
+				await get_tree().create_timer(0.3).timeout
+				wbs._rank = int(rk_arg)
+				wbs._pool = 133555
+				wbs._show_pool()
+				wbs._show_rank()
 			if screen == "wbossboard":
 				var names := ["Tiêu Dao Khách", "Nguyệt Ảnh", "Bạch Vân", "Lãng Tử", "Thiết Quyền", "Hàn Băng", "Phi Yến", "Cuồng Đao"]
 				for n in 12:

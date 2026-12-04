@@ -78,8 +78,12 @@ func _build() -> void:
 	if not WBoss.unlocked(h):
 		_right.add_child(UI.label(L.f("Cần đạt cấp %d để khiêu chiến Boss Thế Giới.", WBoss.MIN_LEVEL), 21, Color(1, 0.65, 0.5), UI.bold))
 	else:
-		_right.add_child(UI.label(L.f("Sát thương hôm nay: %s   ·   Cao nhất 1 lượt: %s", [UI.fmt(int(w.dmg)), UI.fmt(int(w.best))]), 19, UI.PAPER, UI.bold))
+		var dl := UI.label(L.f("Sát thương hôm nay: %s   ·   Cao nhất 1 lượt: %s", [UI.fmt(int(w.dmg)), UI.fmt(int(w.best))]), 19, UI.PAPER, UI.bold)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_right.add_child(dl)
+		# rank + tomorrow's rewards: long once loaded, must wrap or it widens the panel off screen
 		_rank_lbl = UI.label("", 17, Color(0.85, 0.82, 0.75))
+		_rank_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_right.add_child(_rank_lbl)
 		_show_rank()
 	if WBoss.claimable(h):
