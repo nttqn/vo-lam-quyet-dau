@@ -24,7 +24,7 @@ A sheet of 7 shop item icons for a Vietnamese wuxia mobile fighting game, painte
 
 # Icon Lệnh Bài Hào Kiệt (1.9.0, sản phẩm `lenh_bai`) — ChatGPT, 1 icon
 
-Dán prompt dưới vào ChatGPT, lưu ảnh thành `assets_src/shop/lenh_bai.png` rồi báo Claude cắt ra
+Dán prompt dưới vào ChatGPT, lưu ảnh thành `assets_src/shop/lenh_bai.png` rồi chạy `godot --headless --path . --script res://tools/icon_cut.gd -- lenh_bai lenh_bai_store lenh_bai_ios` để cắt ra
 `assets/ui/shop/lenh_bai.png` (256), `store/iap/lenh_bai.png` (512, nền tối) và `store/iap-ios/lenh_bai.png` (1024, không trong suốt).
 
 ```

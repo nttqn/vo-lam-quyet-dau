@@ -89,7 +89,7 @@ Loại: tất cả là sản phẩm một lần. Gói Ngọc + Gói Tân Thủ g
 - **설명 (KO):** 캐릭터 저장 슬롯 2개(5, 6번)를 추가로 열어 다른 문파도 수련하세요. 한 번 구매로 영구 적용.
 
 ## lenh_bai
-Tiêu hao (Consumable), mỗi mùa Lệnh Bài (4 tuần) một lần cho mỗi nhân vật. Từ 1.9.0. Ảnh: `store/iap/lenh_bai.png` (chờ vẽ, prompt ở `assets_src/shop/PROMPT_BAO_KHO.md` → "Lệnh Bài").
+Tiêu hao (Consumable), mỗi mùa Lệnh Bài (4 tuần) một lần cho mỗi nhân vật. Từ 1.9.0. Ảnh: `store/iap/lenh_bai.png` (cắt bằng `tools/icon_cut.gd -- lenh_bai lenh_bai_store lenh_bai_ios`).
 - **Tên (VI):** Lệnh Bài Hào Kiệt
 - **Mô tả (VI):** Mở nhánh Hào Kiệt của mùa Lệnh Bài đang chạy cho nhân vật đang chơi. Bậc đã đạt nhận ngay: Ngọc, Thiên Tinh Thạch, Hộ Phù, Chân Khí Đan; bậc 30 có Y Phục môn phái và danh hiệu.
 - **Name (EN):** Hero Token

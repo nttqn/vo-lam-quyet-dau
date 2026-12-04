@@ -33,6 +33,9 @@ const SHEETS := {
 	"jade": ["res://assets_src/items/jade.png", "res://assets/ui/items/jade_%d.png", 7, [4, 3], 1],
 	# Bảo Khố (IAP): in-game 256 icons, and 512 Play Console product images on a dark lacquer square
 	"bao_kho": ["res://assets_src/shop/bao_kho.png", ["shop/ngoc_60", "shop/ngoc_330", "shop/ngoc_700", "shop/ngoc_1500", "shop/goi_tan_thu", "shop/bo_quang_cao", "shop/mo_o_nhan_vat"], 7, [4, 3], 0],
+	"lenh_bai": ["res://assets_src/shop/lenh_bai.png", ["shop/lenh_bai"], 1, [1], 0],
+	"lenh_bai_store": ["res://assets_src/shop/lenh_bai.png", ["res://store/iap/lenh_bai.png"], 1, [1], 0, 512, true],
+	"lenh_bai_ios": ["res://assets_src/shop/lenh_bai.png", ["res://store/iap-ios/lenh_bai.png"], 1, [1], 0, 1024, true],
 	"bao_kho_store": ["res://assets_src/shop/bao_kho.png", ["res://store/iap/ngoc_60.png", "res://store/iap/ngoc_330.png", "res://store/iap/ngoc_700.png", "res://store/iap/ngoc_1500.png", "res://store/iap/goi_tan_thu.png", "res://store/iap/bo_quang_cao.png", "res://store/iap/mo_o_nhan_vat.png"], 7, [4, 3], 0, 512, true],
 }
 const SIZE := 256
@@ -167,6 +170,8 @@ func _cut(img: Image, out_pat: Variant, N: int, rows: Array, first: int, out_siz
 		else:
 			sq.resize(out_size, out_size, Image.INTERPOLATE_LANCZOS)
 		var out: String = out_pat[i] if out_pat is Array else String(out_pat) % (i + first)
+		if backed and "iap-ios" in out:
+			sq.convert(Image.FORMAT_RGB8)   # App Store: no alpha channel
 		sq.save_png(ProjectSettings.globalize_path(out))
 		sizes.append(side)
 	return "ok, icon sizes %s" % [sizes]

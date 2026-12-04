@@ -41,6 +41,15 @@ func _build() -> void:
 	_body.add_child(hp)
 	var hr := UI.hbox(16)
 	hp.add_child(hr)
+	if ResourceLoader.exists("res://assets/ui/shop/lenh_bai.png"):
+		var ic := TextureRect.new()
+		ic.texture = load("res://assets/ui/shop/lenh_bai.png")
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(118, 118)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hr.add_child(ic)
 	var hv := UI.vbox(4)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hr.add_child(hv)
