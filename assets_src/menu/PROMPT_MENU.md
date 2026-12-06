@@ -76,3 +76,10 @@ Dán PHẦN CHUNG rồi thay câu đầu bằng "3 game menu icons side by side 
 3) True Qi pill: a single round pill glowing soft violet resting on a small jade dish, wisps of white qi rising from it, violet and jade green.
 ```
 Cắt: `godot --headless --path . --script res://tools/icon_cut.gd -- menu_7` → `assets/ui/menu/tongsu.png`, `assets/ui/menu/km.png`, `assets/ui/mats/dan.png`. Chưa có ảnh thì sảnh dùng huy hiệu chữ cái và Chân Khí Đan dùng viên chữ "Đ".
+
+## Tấm 8 — `menu_8.png` (1 icon Bế Quan Tu Luyện cho 1.10.0, canvas 1024x1024)
+Dán PHẦN CHUNG rồi thay câu đầu bằng "A single game menu icon" và thêm:
+```
+One icon centered: Secluded training: inside a quiet mountain cave, a martial artist seen from behind sits cross-legged on a straw mat facing the rock wall, a soft golden aura rising around them. A burning incense stick sends a thin curl of smoke upward, and a heavy round stone door stands half open at the cave mouth with a crescent moon and drifting clouds outside. Warm amber and gold light inside, deep indigo night outside.
+```
+Cắt: `godot --headless --path . --script res://tools/icon_cut.gd -- menu_8` → `assets/ui/menu/bequan.png`. Chưa có ảnh thì bảng Mở Khóa hiện không có hình.
