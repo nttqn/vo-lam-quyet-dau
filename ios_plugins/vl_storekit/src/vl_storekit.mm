@@ -18,11 +18,18 @@
 // request_review() asks for an App Store rating (SKStoreReviewController, 1.8.0);
 // iOS decides whether the card really shows (at most 3 times a year).
 //
+// App Tracking Transparency (1.10.0, App Review 5.1.2(i)): tracking_status()
+// 0 not determined, 1 restricted, 2 denied, 3 authorized; request_tracking()
+// shows the system prompt (only while the app is active) and queues
+//   tracking        status
+// Ads waits for it before the AdMob SDK starts.
+//
 // Built by build.sh on the iOS CI runner only (static library in an xcframework).
 
 #import <Foundation/Foundation.h>
 #import <StoreKit/StoreKit.h>
 #import <UIKit/UIKit.h>
+#import <AppTrackingTransparency/AppTrackingTransparency.h>
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/object.hpp>
@@ -37,6 +44,7 @@
 __asm__(".linker_option \"-framework\", \"StoreKit\"");
 __asm__(".linker_option \"-framework\", \"Foundation\"");
 __asm__(".linker_option \"-framework\", \"UIKit\"");
+__asm__(".linker_option \"-framework\", \"AppTrackingTransparency\"");
 
 using namespace godot;
 
@@ -70,6 +78,8 @@ public:
 	void restore();
 	void finish(const String &tid);
 	void request_review();
+	int tracking_status();
+	void request_tracking();
 
 	Array take_events() {
 		Array out = events;
@@ -254,6 +264,27 @@ void VLStoreKit::request_review() {
 	});
 }
 
+int VLStoreKit::tracking_status() {
+	return (int)[ATTrackingManager trackingAuthorizationStatus];
+}
+
+void VLStoreKit::request_tracking() {
+	dispatch_async(dispatch_get_main_queue(), ^{
+		[ATTrackingManager requestTrackingAuthorizationWithCompletionHandler:^(ATTrackingManagerAuthorizationStatus status) {
+			// the handler runs on an arbitrary queue: queue the event on the main one,
+			// like every StoreKit callback above
+			dispatch_async(dispatch_get_main_queue(), ^{
+				Dictionary e;
+				e["type"] = "tracking";
+				e["status"] = (int64_t)status;
+				if (VLStoreKit::singleton) {
+					VLStoreKit::singleton->push(e);
+				}
+			});
+		}];
+	});
+}
+
 void VLStoreKit::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("can_pay"), &VLStoreKit::can_pay);
 	ClassDB::bind_method(D_METHOD("request_products", "ids"), &VLStoreKit::request_products);
@@ -262,6 +293,8 @@ void VLStoreKit::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("finish", "tid"), &VLStoreKit::finish);
 	ClassDB::bind_method(D_METHOD("take_events"), &VLStoreKit::take_events);
 	ClassDB::bind_method(D_METHOD("request_review"), &VLStoreKit::request_review);
+	ClassDB::bind_method(D_METHOD("tracking_status"), &VLStoreKit::tracking_status);
+	ClassDB::bind_method(D_METHOD("request_tracking"), &VLStoreKit::request_tracking);
 	ADD_SIGNAL(MethodInfo("event"));
 }
 

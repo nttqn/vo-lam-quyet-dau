@@ -44,6 +44,12 @@ func _build() -> void:
 		left.add_child(_offer(Iap.STARTER, "Gói Tân Thủ", "Mỗi nhân vật mua một lần",
 			L.f("%d Ngọc · %s Vàng\n%s", [int(Iap.STARTER_GIFT.jade), UI.fmt(int(Iap.STARTER_GIFT.gold)), Mats.text(Iap.STARTER_GIFT.mats, " · ")]),
 			Color(0.8, 0.45, 0.12), false))
+	# 1.10.0: Lệnh Bài Hào Kiệt is sold here too (App Review could not find it
+	# behind the hub button); same purchase as on the Lệnh Bài screen
+	if LenhBai.unlocked(h):
+		left.add_child(_offer(Iap.PASS, "Lệnh Bài Hào Kiệt", L.f("Mùa %d · mở nhánh thưởng Hào Kiệt", LenhBai.season()),
+			"Thêm thưởng mỗi bậc: Ngọc, Thiên Tinh Thạch, Y Phục môn phái, danh hiệu.",
+			Color(0.62, 0.3, 0.08), LenhBai.paid(h)))
 	left.add_child(_offer(Iap.NO_ADS, "Bỏ Quảng Cáo", L.f("Mua một lần, dùng mãi trên tài khoản %s này", "Apple" if Iap.apple() else "Google"),
 		"Không còn quảng cáo chen ngang.\nQuà xem quảng cáo nhận ngay, không cần xem.",
 		Color(0.55, 0.2, 0.2), Iap.no_ads()))

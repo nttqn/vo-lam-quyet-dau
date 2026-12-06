@@ -612,7 +612,11 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 			Daily.track(Game.hero, "fight", 3)
 			Game.goto(DailyScreen.new())
 		"gear": Game.goto(GearScreen.new(false))
-		"topup": Game.goto(TopupScreen.new())
+		"topup":
+			if "--lbseason" in args:   # 1.10.0: during a Lệnh Bài season (shows its offer)
+				GameClock.reset()
+				GameClock.device_override = Time.get_unix_time_from_datetime_string("2026-12-10T05:00:00")
+			Game.goto(TopupScreen.new())
 		"achieve":
 			Game.hero.wins = 64
 			Game.hero.arena_best = 7

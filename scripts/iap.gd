@@ -64,6 +64,17 @@ var _busy_sku := ""
 var _mode := ""                      # "play" | "apple" | "fake" | ""
 var _sk: Object                      # VLStoreKit singleton (iOS)
 
+## iOS App Tracking Transparency (1.10.0): VLStoreKit status, -1 without the
+## extension (older build, other platforms). 0 = not asked yet.
+signal tracking(status: int)
+
+func tracking_status() -> int:
+	return int(_sk.tracking_status()) if _sk != null and _sk.has_method("tracking_status") else -1
+
+func request_tracking() -> void:
+	if _sk != null and _sk.has_method("request_tracking"):
+		_sk.request_tracking()
+
 func _ready() -> void:
 	message.connect(_toast)
 	if OS.get_name() == "Android" and Engine.has_singleton(_PLUGIN):
@@ -343,6 +354,8 @@ func _sk_one(e: Dictionary) -> void:
 				if no_ads() and not _had[0]: got.append(NAMES[NO_ADS])
 				if slots_owned() and not _had[1]: got.append(NAMES[SLOTS])
 				message.emit(L.f("Đã khôi phục: %s", ", ".join(got.map(func(x): return L.t(x)))) if not got.is_empty() else L.t("Tài khoản Apple này không có gói nào cần khôi phục."), true)
+		"tracking":   # App Tracking Transparency answer (Ads waits for it)
+			tracking.emit(int(e.get("status", 0)))
 		"restore_failed":
 			_restoring = false
 			message.emit(L.f("Không khôi phục được (mã %d). Thử lại sau.", int(e.get("code", -1))), false)

@@ -1,6 +1,8 @@
 extends Node
 ## Ads (autoload "Ads"): AdMob rewarded ads through the Poing Studios plugin.
-## Android and iOS. Flow at start: UMP consent (EEA/UK) -> MobileAds.initialize ->
+## Android and iOS. Flow at start: UMP consent (EEA/UK) -> on iOS the App
+## Tracking Transparency prompt (1.10.0, App Review 5.1.2(i): the privacy label
+## declares tracking, so it must be asked before the SDK starts) -> MobileAds.initialize ->
 ## preload one rewarded ad. Elsewhere (desktop tests) show_rewarded grants the
 ## reward straight away in debug builds so the reward flows can be exercised.
 ##
@@ -235,6 +237,26 @@ func _start() -> void:
 	if _started:
 		return
 	_started = true
+	_att.call_deferred()
+
+## iOS: ask App Tracking Transparency once (status 0), then start the SDK
+## whatever the answer. The prompt only shows while the app is active, so it
+## waits a moment after launch; a missing answer starts the SDK after 60 s.
+func _att() -> void:
+	if OS.get_name() != "iOS" or Iap.tracking_status() != 0:
+		_init_sdk()
+		return
+	await get_tree().create_timer(1.0).timeout
+	var done := [false]
+	var go := func(_st := 0):
+		if not done[0]:
+			done[0] = true
+			_init_sdk()
+	Iap.tracking.connect(go, CONNECT_ONE_SHOT)
+	get_tree().create_timer(60.0).timeout.connect(go)
+	Iap.request_tracking()
+
+func _init_sdk() -> void:
 	var l := OnInitializationCompleteListener.new()
 	l.on_initialization_complete = func(_s) -> void:
 		_sdk_ready = true
