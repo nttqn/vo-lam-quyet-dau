@@ -2,9 +2,53 @@
 
 Play: ≤ 500 ký tự mỗi ngôn ngữ. App Store: ô "What's New in This Version" của từng localization.
 
-## 1.10.0 (27)
+## 1.10.0 (27) — App Store
 
-Cùng một nội dung cho Google Play và App Store.
+Riêng App Store: iOS chưa phát hành 1.9.0 (bị từ chối 6/12), nên bản này gộp cả nội dung 1.9.0. Google Play dùng mục 1.10.0 bên dưới.
+
+**vi-VN / Vietnamese**
+• Bế Quan Tu Luyện (từ cấp 3): rời game nhân vật vẫn tu luyện tới 12 giờ. Quay lại nhận kinh nghiệm, vàng và Huyền Thiết, xem quảng cáo được gấp đôi.
+• Lệnh Bài Võ Lâm (từ cấp 5): mùa 4 tuần, 30 bậc. Mọi trận đấu và nhiệm vụ ngày đều cho điểm, mỗi bậc một phần thưởng. Nhánh Hào Kiệt có Ngọc, Thiên Tinh Thạch, Y Phục môn phái và danh hiệu.
+• Tỉ Võ thưởng theo hạng cuối mùa: top 100 nhận Ngọc và nguyên liệu, hạng 1 nhận danh hiệu Thiên Hạ Đệ Nhất.
+• Y Phục cao cấp nay tăng 5% Công và Nội công khi sở hữu, mặc bộ nào cũng được.
+• Hành Trình 7 Ngày hiện rõ ngoài sảnh, rương ngày 7 là Y Phục cao cấp của môn phái.
+• Vùng đầu: thắng xong tự vào trận kế, chạm màn hình để dừng.
+• Học đỡ đòn dễ hơn: sư phụ đỡ mẫu một đòn rồi mới đến lượt bạn.
+• Cân bằng môn phái: Kim Chung Tráo (Thiếu Lâm) yếu đi, Nga Mi hồi máu nhanh hơn ở cấp thấp, Võ Đang mạnh hơn từ cấp 25, ám khí Đường Môn xuyên đỡ mạnh hơn.
+
+**en-US / English (U.S.)**
+• Secluded Training (level 3+): your hero trains for up to 12 hours while you are away. Come back for EXP, gold and Dark Iron; an ad doubles it.
+• Wulin Token Pass (level 5+): 4-week seasons, 30 tiers. Every fight and daily quest gives points, every tier a reward. The Hero track adds Jade, Starstones, a sect outfit and a title.
+• Duel now rewards your final rank: the top 100 get Jade and materials, #1 earns First Under Heaven.
+• Premium outfits now give +5% Attack and Inner Power once owned, whichever outfit you wear.
+• The 7-Day Journey is easier to find; day 7 gives your sect's premium outfit.
+• First region: after a win the next duel starts by itself; tap to stop.
+• Easier to learn blocking: your master blocks one blow for you, then it's your turn.
+• Sect balance: Shaolin's Golden Bell Shield is weaker, Emei heals faster at low levels, Wudang is stronger from level 25, blocked Tang Clan throws deal more damage.
+
+**zh-TW / Chinese (Traditional)**
+• 閉關修練（3 級起）：離開遊戲時角色仍修練最多 12 小時。回來領取經驗、金幣與玄鐵，看廣告可加倍。
+• 武林令牌（5 級起）：每季 4 週、30 階。每場戰鬥與每日任務都有積分，每階一份獎勵。豪傑獎勵線有玉、天星石、門派服飾與稱號。
+• 比武季末依排名發獎：前 100 名獲得玉與材料，第 1 名獲得「天下第一」稱號。
+• 高級服飾擁有後即提升 5% 攻擊與內功，穿哪套都有效。
+• 七日旅程在大廳更醒目，第 7 天寶箱是門派高級服飾。
+• 第一區：勝利後自動進入下一戰，點擊螢幕即可停止。
+• 格擋更好學：師父先示範擋下一招，再換你來。
+• 門派平衡：少林金鐘罩減弱，峨嵋低等級回血更快，武當 25 級起更強，唐門暗器被格擋仍造成更多傷害。
+
+**ko-KR / Korean**
+• 폐관 수련(3레벨부터): 게임을 떠나 있어도 최대 12시간 수련합니다. 돌아와서 경험치, 금, 현철을 받고 광고를 보면 두 배.
+• 무림 영패(5레벨부터): 4주 시즌, 30단계. 모든 전투와 일일 임무로 점수를 얻고 단계마다 보상. 호걸 라인에는 옥, 천성석, 문파 의상과 칭호.
+• 비무 시즌 종료 순위 보상: 100위 이내 옥과 재료, 1위는 천하제일 칭호.
+• 고급 의상을 보유하면 어떤 의상을 입어도 공격력과 내공 +5%.
+• 7일의 여정이 로비에서 더 잘 보이며, 7일차 상자는 문파 고급 의상입니다.
+• 첫 지역: 승리하면 다음 대결이 자동으로 시작되며, 화면을 터치하면 멈춥니다.
+• 방어 배우기가 더 쉬워졌습니다: 사부가 한 번 막아 보인 뒤 당신 차례.
+• 문파 밸런스: 소림 금종조 약화, 아미 낮은 레벨 회복 속도 증가, 무당은 25레벨부터 강화, 당문 암기는 막혀도 더 큰 피해.
+
+## 1.10.0 (27) — Google Play
+
+Google Play (App Store dùng mục phía trên).
 
 **vi-VN / Vietnamese**
 • Bế Quan Tu Luyện (từ cấp 3): rời game nhân vật vẫn tu luyện tới 12 giờ. Quay lại nhận kinh nghiệm, vàng và Huyền Thiết, xem quảng cáo được gấp đôi.

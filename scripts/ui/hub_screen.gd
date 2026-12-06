@@ -345,6 +345,9 @@ func _left(h: Dictionary) -> void:
 		var bt := L.t("Bế Quan · Viên mãn!") if BeQuan.full(h) else L.f("Bế Quan · %s", BeQuan.span_text(hrs))
 		var bb := UI.gold_button(bt, _open_bq, 17, 0) if hrs >= 1.0 else UI.button(bt, _open_bq, 17, 0)
 		bb.custom_minimum_size = Vector2(0, 40)
+		var bi := _small_icon("bequan", 32)
+		if bi:
+			bb.icon = bi
 		small.add_child(bb)
 		if hrs >= 1.0:
 			_glow(bb)
@@ -594,6 +597,23 @@ func _dock_btn(title: String, ic: String, badge: int, col: Color, cb: Callable) 
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(l)
 	return b
+
+## assets/ui/menu/<key>.png scaled down for a button icon (null if missing).
+static var _icons := {}
+
+static func _small_icon(key: String, side: int) -> Texture2D:
+	var k := "%s_%d" % [key, side]
+	if not _icons.has(k):
+		var path := "res://assets/ui/menu/%s.png" % key
+		var t: Texture2D = null
+		if ResourceLoader.exists(path):
+			var img := (load(path) as Texture2D).get_image()
+			if img.is_compressed():
+				img.decompress()
+			img.resize(side, side, Image.INTERPOLATE_LANCZOS)
+			t = ImageTexture.create_from_image(img)
+		_icons[k] = t
+	return _icons[k]
 
 ## Ngọc from a purchase that finished while the hub is open.
 func _wallet_refresh() -> void:
