@@ -66,6 +66,9 @@ func _notification(what: int) -> void:
 		_go_back("wm")
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		Notify.on_background()
+		Ranks.flush()
+		MonPhai.flush()
+		Cloud.flush_now()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		Notify.on_foreground()
 		Cloud.sync_time()   # GameClock: ask the server's time again after a pause

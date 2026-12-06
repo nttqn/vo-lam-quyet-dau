@@ -258,6 +258,8 @@ static func send(text: String) -> String:
 		# phone clock off, another phone of this account, or muted
 		Game.settings["chat_last"] = Time.get_unix_time_from_system()
 		return "Gửi quá nhanh hoặc tài khoản đang bị cấm chat."
+	if code == 429:
+		return "Máy chủ đang quá tải, thử lại sau ít phút."
 	return L.f("Không gửi được (lỗi %d).", code)
 
 static func delete_msg(id: String, room := "") -> bool:

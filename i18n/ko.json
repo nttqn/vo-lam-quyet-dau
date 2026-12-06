@@ -115,6 +115,7 @@
  "Đợi %d giây nữa để gửi tiếp.": "%d초 후에 다시 보낼 수 있습니다.",
  "Không kết nối được máy chủ.": "서버에 연결할 수 없습니다.",
  "Gửi quá nhanh hoặc tài khoản đang bị cấm chat.": "너무 빨리 보냈거나 채팅 금지 상태입니다.",
+ "Máy chủ đang quá tải, thử lại sau ít phút.": "서버가 혼잡합니다. 잠시 후 다시 시도하세요.",
  "Không gửi được (lỗi %d).": "보내지 못했습니다 (오류 %d).",
  "Vũ khí bậc %s": "%s 등급 무기",
  "%s Vàng": "금화 %s",

@@ -13,6 +13,10 @@ const BOARDS := [
 ]
 
 static var _last := {}   # slot -> fields last sent
+static var _sent_at := {}   # slot -> ticks (s) of the last write
+static var _held := {}   # slot -> hero waiting for its GAP (sent by flush)
+## At most one rank write per slot this often (Game.save runs after every fight).
+const GAP := 300.0
 
 ## Heroes below this level are not listed (fresh throwaway heroes were most
 ## of the rank writes and of the rows people scrolled past).
@@ -71,7 +75,7 @@ static func set_hidden(on: bool) -> void:
 		await Cloud.put_doc(COLLECTION, "_%d" % Game.slot, f)
 
 ## Fire-and-forget upload of this hero's row if it changed.
-static func publish(h: Dictionary, slot: int) -> void:
+static func publish(h: Dictionary, slot: int, force := false) -> void:
 	if not Cloud.enabled() or slot < 0 or hidden():
 		return
 	if not listed(h):
@@ -83,9 +87,21 @@ static func publish(h: Dictionary, slot: int) -> void:
 		return
 	var f := fields(h)
 	if _last.get(slot, {}) == f:
+		_held.erase(slot)
 		return
+	var t := Time.get_ticks_msec() / 1000.0
+	if not force and t - float(_sent_at.get(slot, -1.0e9)) < GAP:
+		_held[slot] = h
+		return
+	_held.erase(slot)
+	_sent_at[slot] = t
 	_last[slot] = f
 	Cloud.put_doc(COLLECTION, "_%d" % slot, f)
+
+## Background / leaving the hero: send held rows now.
+static func flush() -> void:
+	for slot in _held.keys():
+		publish(_held[slot], int(slot), true)
 
 static func remove(slot: int) -> void:
 	_last.erase(slot)

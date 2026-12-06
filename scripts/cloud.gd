@@ -15,6 +15,11 @@ signal changed   # auth state / slot status changed (UI refresh)
 const CONFIG_PATH := "res://cloud_config.json"
 const STATE_PATH := "user://cloud.json"
 const UPLOAD_DELAY := 4.0
+## 2026-12-06: the free 20k writes/day ran out by evening (chat 429). A save
+## followed every fight, claim and upgrade; now at most one upload per slot
+## every UPLOAD_GAP seconds, and at once when the app goes to the background.
+const UPLOAD_GAP := 300.0
+var _last_up := -1.0e9     # ticks (s) of the last upload round
 
 var api_key := ""
 var project_id := ""
@@ -118,7 +123,16 @@ func queue_upload(slot: int) -> void:
 		return
 	_dirty[slot] = true
 	_save_state()
-	_timer.start(UPLOAD_DELAY)
+	if _timer.is_stopped():
+		var since := Time.get_ticks_msec() / 1000.0 - _last_up
+		_timer.start(maxf(UPLOAD_DELAY, UPLOAD_GAP - since))
+
+## App going to the background / closing: send what is waiting now.
+func flush_now() -> void:
+	if not enabled() or _dirty.is_empty() or busy:
+		return
+	_timer.stop()
+	_flush()
 
 ## Title screen: sign in if needed, then reconcile every slot with the cloud.
 ## Returns a short status text.
@@ -379,6 +393,7 @@ func _flush() -> void:
 		_timer.start(UPLOAD_DELAY)
 		return
 	busy = true
+	_last_up = Time.get_ticks_msec() / 1000.0
 	for s in _dirty.keys():
 		if not conflicts.has(s):
 			await _upload(s)

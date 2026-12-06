@@ -93,7 +93,7 @@ func _ready() -> void:
 	# make sure the current hero is on the board before reading it
 	if fake_rows.is_empty() and Game.slot >= 0 and not Game.hero.is_empty():
 		Ranks._last.erase(Game.slot)
-		Ranks.publish(Game.hero, Game.slot)
+		Ranks.publish(Game.hero, Game.slot, true)
 	_show(_board)
 
 # ------------------------------------------------------------------ loading

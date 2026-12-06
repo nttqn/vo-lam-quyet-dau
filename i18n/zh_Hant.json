@@ -115,6 +115,7 @@
  "Đợi %d giây nữa để gửi tiếp.": "請再等 %d 秒才能發送。",
  "Không kết nối được máy chủ.": "無法連線到伺服器。",
  "Gửi quá nhanh hoặc tài khoản đang bị cấm chat.": "發送太快，或帳號已被禁言。",
+ "Máy chủ đang quá tải, thử lại sau ít phút.": "伺服器忙碌中，請稍後再試。",
  "Không gửi được (lỗi %d).": "發送失敗（錯誤 %d）。",
  "Vũ khí bậc %s": "%s品級武器",
  "%s Vàng": "%s 金幣",

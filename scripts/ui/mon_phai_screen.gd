@@ -112,7 +112,7 @@ func _load(fresh := false) -> void:
 		return
 	var h := Game.hero
 	if MonPhai.pts(h) >= MonPhai.MIN_DOC:
-		await MonPhai.publish(h, Game.slot)   # catch up after offline fights
+		await MonPhai.publish(h, Game.slot, true)   # catch up after offline fights
 	var rows := await MonPhai.standings("", fresh)
 	if not is_inside_tree():
 		return

@@ -8,6 +8,10 @@ const SLOT_W := 330
 var _cloud_lbl: Label
 
 func _ready() -> void:
+	# leaving a hero: rows and the save held back by the write gaps go now
+	Ranks.flush()
+	MonPhai.flush()
+	Cloud.flush_now()
 	Game.hero = {}
 	Game.slot = -1
 	_init_ui("peak")

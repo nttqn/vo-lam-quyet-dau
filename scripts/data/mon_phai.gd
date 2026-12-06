@@ -102,10 +102,26 @@ static func fields(h: Dictionary) -> Dictionary:
 	var nm := "" if Ranks.hidden() else str(h.name).substr(0, 24)
 	return {"name": nm, "sect": str(h.sect), "level": int(h.level), "pts": int(m.pts)}
 
-static func publish(h: Dictionary, slot: int) -> bool:
+static var _sent_at := -1.0e9
+static var _held := {}   # {h, slot} waiting for GAP
+const GAP := 300.0
+
+## Sends the week's công; from fights at most every GAP (force: the screen,
+## the background flush).
+static func publish(h: Dictionary, slot: int, force := false) -> bool:
 	if not Cloud.enabled() or Ban.active() or not Ranks.honest(h) or pts(h) < MIN_DOC:
 		return false
+	var t := Time.get_ticks_msec() / 1000.0
+	if not force and t - _sent_at < GAP:
+		_held = {"h": h, "slot": slot}
+		return false
+	_held = {}
+	_sent_at = t
 	return await Cloud.put_doc(collection(), "_%d" % slot, fields(h))
+
+static func flush() -> void:
+	if not _held.is_empty():
+		publish(_held.h, int(_held.slot), true)
 
 static func remove(slot: int) -> void:
 	if Cloud.enabled():

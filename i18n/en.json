@@ -115,6 +115,7 @@
  "Đợi %d giây nữa để gửi tiếp.": "Wait %d more seconds to send again.",
  "Không kết nối được máy chủ.": "Can't reach the server.",
  "Gửi quá nhanh hoặc tài khoản đang bị cấm chat.": "Sending too fast, or this account is muted.",
+ "Máy chủ đang quá tải, thử lại sau ít phút.": "The server is busy, try again in a few minutes.",
  "Không gửi được (lỗi %d).": "Couldn't send (error %d).",
  "Vũ khí bậc %s": "%s weapon",
  "%s Vàng": "%s Gold",
