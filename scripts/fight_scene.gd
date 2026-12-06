@@ -397,6 +397,7 @@ func _tick_once() -> void:
 			tut.before_tick()
 		elif blk:
 			ein = blk.enemy_input(ein)
+			inp = blk.player_input(inp)
 		if not _script.is_empty():
 			inp = _script.get(_frames, {})
 			ein = {}

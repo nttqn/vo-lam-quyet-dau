@@ -12,9 +12,13 @@ extends Control
 ## back in the next duel if it still failed.
 ## h.tips.block = done. Funnel: t_blk (shown), t_blk_ok (blocked one),
 ## t_blk_ok1/2/3 (on which punch), t_blk_miss (all three hit).
+## 1.10.0: still only 27.6% blocked one (163 of 591). The first punch of the
+## lesson is now blocked FOR the player (the stick is pulled back for them on
+## its last wind-up frames, recorded like any input, so replays hold), with a
+## "see? now you" call; three more punches are theirs. Funnel t_blk_assist.
 
 const AFTER_HITS := 3
-const PUNCHES := 3
+const PUNCHES := 4         # the first one is blocked for the player
 const SLOW := 0.12         # Engine.time_scale while a punch winds up and the stick is not back
 const GAP := 70            # sim frames between the foe's punches
 
@@ -30,6 +34,9 @@ var _over := false
 var _slow := false
 var _box: PanelContainer
 var _call: Label
+var _assist := false       # the stick was held back for the player on punch 1
+var _assisted := false     # the shown block is done
+var _lbl: Label
 
 func _init(p_fs: FightScene) -> void:
 	fs = p_fs
@@ -44,10 +51,11 @@ func _ready() -> void:
 	_box = Tutorial.tip_box()
 	_box.visible = false
 	add_child(_box)
-	var l := UI.label("Đối thủ sắp ra đòn! Kéo cần về phía SAU (xa đối thủ) và GIỮ để đỡ.", 27, Color(1, 0.96, 0.88), UI.bold)
+	var l := UI.label("Đối thủ sắp ra đòn! Kéo cần về phía SAU (xa đối thủ) và GIỮ để đỡ. Xem sư phụ đỡ mẫu một lần.", 27, Color(1, 0.96, 0.88), UI.bold)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(760, 0)
 	_box.add_child(l)
+	_lbl = l
 	# the big call while time runs slow
 	_call = UI.label("◀ LÙI ĐỂ ĐỠ!", 64, Color(1.0, 0.86, 0.35), UI.bold)
 	_call.add_theme_constant_override("outline_size", 14)
@@ -76,6 +84,21 @@ func enemy_input(ein: Dictionary) -> Dictionary:
 		return {"btn": "p"}
 	return {}
 
+## The first punch of the lesson: on its last wind-up frames the stick is
+## held back for the player (unless they already do it themselves).
+func player_input(inp: Dictionary) -> Dictionary:
+	if not on or _assisted or _thrown != 1:
+		return inp
+	var me: Fighter = fs.sim.f[1]
+	# from the last wind-up frames through the active ones, until it connects
+	if me.state != Fighter.ATTACK or me.move.is_empty() or me.sf < int(me.move.get("st", 0)) - 3:
+		return inp
+	var p: Fighter = fs.sim.f[0]
+	if int(inp.get("mx", 0)) == -p.facing and not _assist:
+		return inp   # already doing it: their own block
+	_assist = true
+	return {"mx": -p.facing}
+
 ## The foe's punch is still winding up (not yet able to land).
 func _winding() -> bool:
 	var me: Fighter = fs.sim.f[1]
@@ -90,6 +113,14 @@ func after_tick() -> void:
 			if on:
 				_hit_on += 1
 		elif e.t == "block" and int(e.i) == 0:
+			if on and _assist and not _assisted:   # the shown block
+				_assisted = true
+				Funnel.device("t_blk_assist")
+				if "--blocktip" in OS.get_cmdline_user_args():
+					print("BLOCKTIP assisted block at frame %d" % _frame)
+				fs.fx.text(Vector3(fs.sim.f[0].x, 2.4, 0.3), "Đỡ như vậy đó!", Color(0.6, 0.85, 1.0))
+				_lbl.text = L.t("Thấy chưa? Kéo cần về SAU và GIỮ là đỡ được. Giờ đến lượt bạn!")
+				continue
 			_blocks += 1
 			if on:
 				fs.fx.text(Vector3(fs.sim.f[0].x, 2.4, 0.3), "Đỡ được!", Color(0.6, 0.85, 1.0))
@@ -100,15 +131,17 @@ func after_tick() -> void:
 	if on:
 		if _blocks > 0:
 			Funnel.device("t_blk_ok")
-			Funnel.device("t_blk_ok%d" % clampi(_thrown, 1, PUNCHES))
+			Funnel.device("t_blk_ok%d" % clampi(_thrown - 1, 1, PUNCHES - 1))
 			# a taste of why: energy for the counter
 			var p: Fighter = fs.sim.f[0]
 			p.en = minf(Fighter.EN_MAX, p.en + 15.0)
 			fs.fx.text(Vector3(p.x, 2.9, 0.3), "+15 Nội lực", Color(1.0, 0.86, 0.35))
 			Game.sfx("click")
 			_stop(true)
-		elif _thrown >= PUNCHES and _hit_on >= PUNCHES and fs.sim.f[1].is_free():
+		elif _thrown >= PUNCHES and _hit_on >= PUNCHES - (1 if _assist else 0) and fs.sim.f[1].is_free():
 			Funnel.device("t_blk_miss")
+			if "--blocktip" in OS.get_cmdline_user_args():
+				print("BLOCKTIP miss: thrown %d hit %d" % [_thrown, _hit_on])
 			_stop(false)
 	elif _blocks >= 2:
 		_stop(true)   # already knows

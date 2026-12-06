@@ -29,9 +29,8 @@ func _ready() -> void:
 		show.hold[0] = {"clip": "b/Idle_No", "frac": -1.0}
 	shade(false, 0.6, 0.9)
 	Game.music("menu")
-	if out.won and out.mode == "stage" and int(h.wins) >= 1 and not _again:
-		# first won duel: a good moment for the Android 13+ reminder prompt (once)
-		get_tree().create_timer(1.5).timeout.connect(Notify.ask_once)
+	# (1.10.0: the Android reminder prompt moved to the hub, see HubScreen._popups)
+	_first = out.mode == "stage" and int(h.get("fights", 0)) == 1 and Unlock.stepwise(h) and not _again
 	var right := UI.vbox(12)
 	right.anchor_left = 1.0
 	right.anchor_right = 1.0
@@ -225,6 +224,12 @@ func _ready() -> void:
 		var tg := UI.label(L.f("Ngày mai quay lại nhận Quà Tái Ngộ: %s!", Checkin.text(Checkin.reward(h, 1))), 20, Color(1.0, 0.86, 0.35), UI.bold)
 		tg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(tg)
+	elif out.won:   # 1.10.0: Hành Trình 7 Ngày, the next reason to come back
+		var p7 := _path7_line(h)
+		if p7 != "":
+			var pl := UI.label(p7, 19, Color(1.0, 0.86, 0.35), UI.bold)
+			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			body.add_child(pl)
 	if int(out.get("grit", 0)) > 0:
 		body.add_child(UI.label(L.f("Quyết Chí: lần tới đấu trận này, sinh lực, công và nội công +%d%%", Journey.grit_pct(int(out.grit))), 21, Color(1.0, 0.75, 0.35), UI.bold))
 	if out.mode == "stage" and not out.won and not out.get("nm", false) and int(out.get("grit", 0)) > 0 and int(out.grit) < Journey.GRIT_MAX and Journey.grit_ad_left(h) > 0:
@@ -257,11 +262,19 @@ func _ready() -> void:
 	right.add_child(row)
 	if out.mode == "stage":
 		var nm: bool = out.get("nm", false)
-		row.add_child(UI.button("Đấu lại", func(): Flow.start_any(out.r, out.s, nm), 24, 160))
+		row.add_child(UI.button("Đấu lại", func():
+			_res1("g_res1_again")
+			Flow.start_any(out.r, out.s, nm), 24, 160))
 		var next_ok: bool = out.won and out.s < 5
 		if next_ok:
-			row.add_child(UI.gold_button("Trận kế", func(): Flow.start_any(out.r, out.s + 1, nm), 24, 170))
+			_next_btn = UI.gold_button("Trận kế", func():
+				_res1("g_res1_auto" if _count_left == 0 else "g_res1_next")
+				Flow.start_any(out.r, out.s + 1, nm), 24, 170)
+			row.add_child(_next_btn)
+			if not nm and int(out.r) == 0 and Unlock.stepwise(h) and not h.stars.has(Journey.stage_id(0, int(out.s) + 1)) and not _again and not Game.autoplay:
+				_countdown.call_deferred()
 		row.add_child(UI.button("Bản đồ", func():
+			_res1("g_res1_map")
 			MapScreen.last_nm = nm
 			Game.goto(MapScreen.new()), 24, 150))
 	elif out.mode == "duel":
@@ -359,7 +372,69 @@ func _coach_panel(h: Dictionary) -> Control:
 	return p
 
 func back() -> void:
+	_res1("g_res1_back")
 	Game.goto(HubScreen.new())
+
+# ------------------------------------------------- 1.10.0: on to the next duel
+## Region 1, first clear: "Trận kế" counts down and starts the next duel by
+## itself; any touch stops it. 23% of new players stopped between the first
+## and the second duel (g_r1s1 574 → g_r1s2 460, 2026-12-06).
+const COUNT_S := 5
+var _first := false          # the result of the hero's very first duel
+var _next_btn: Button
+var _count_left := -1        # seconds; -1 = not counting, 0 = fired
+
+func _countdown() -> void:
+	_ui_kids = ui.get_child_count()
+	_count_left = COUNT_S
+	while _count_left > 0 and is_instance_valid(_next_btn) and is_inside_tree():
+		_next_btn.text = L.f("Trận kế (%d)", _count_left)
+		await get_tree().create_timer(1.0).timeout
+		if _count_left < 0 or not is_inside_tree():
+			return
+		if not get_tree().get_nodes_in_group("modal").is_empty() or ui.get_child_count() > _ui_kids:
+			_stop_count()   # a prompt (graphics, review, confirm) came up
+			return
+		_count_left -= 1
+	if _count_left == 0 and is_instance_valid(_next_btn):
+		_next_btn.emit_signal("pressed")
+
+var _ui_kids := 0
+
+func _stop_count() -> void:
+	if _count_left > 0 and is_instance_valid(_next_btn):
+		_next_btn.text = L.t("Trận kế")
+	_count_left = -1
+
+func _input(e: InputEvent) -> void:
+	if _count_left > 0 and ((e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed)):
+		_stop_count()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_stop_count()
+		if what == NOTIFICATION_APPLICATION_PAUSED:
+			_res1("g_res1_bg")
+
+## What the player did after the very first duel (device funnel step, once).
+func _res1(step: String) -> void:
+	if _first:
+		Funnel.device(step)
+		_first = false
+
+## "Ngày mai: Hành Trình ngày 3 mở · rương có …" or a waiting reward; "".
+func _path7_line(h: Dictionary) -> String:
+	if not Path7.active(h):
+		return ""
+	var pn := Path7.pending(h)
+	if pn > 0:
+		return L.f("Hành Trình 7 Ngày: %d phần thưởng đang chờ ngoài sảnh!", pn)
+	var st := Path7.state(h)
+	var n := int(st.n)
+	# a day still to open today opens at the hub; "tomorrow" only once today's is open
+	if n <= 0 or n >= Path7.DAYS or str(st.get("day", "")) != Daily.today():
+		return ""
+	return L.f("Ngày mai: Hành Trình ngày %d mở · rương có %s", [n + 1, Path7.prize(h, n)])
 
 ## After the screen is built: the fight still lagged at the lowest render
 ## scale (Perf) → offer one level down (Thường/Cao → Thấp, Thấp → Siêu

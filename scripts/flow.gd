@@ -57,6 +57,8 @@ static func start_stage(r: int, s: int) -> void:
 	if gn > 0:   # Quyết Chí: lost here before
 		Journey.grit_apply(cfg.p, gn)
 		cfg["grit"] = gn
+	if int(h.get("fights", 0)) == 1 and Unlock.stepwise(h):
+		Funnel.device("g_go2")   # 1.10.0: the second duel was started at all
 	if tutorial_due(h, r, s):   # trận nhập môn: one round, lessons, can't be lost
 		cfg["tutorial"] = true
 		cfg.rounds = 1

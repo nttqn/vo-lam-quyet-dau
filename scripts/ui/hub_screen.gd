@@ -16,7 +16,10 @@ func _ready() -> void:
 	shade(true, 0.3, 0.55)
 	enable_turn(DOCK_H)
 	var fresh := KyNgo.daily(h)   # the day's stranger turns up on the Hành Tẩu map
-	if Path7.tick(h) or fresh:
+	var bq_new := BeQuan.unlocked(h) and not h.has("bq")
+	if bq_new:
+		BeQuan.ensure(h)   # Bế Quan counts from the first hub visit it is open
+	if Path7.tick(h) or fresh or bq_new:
 		Game.save()
 	_header(h, s)
 	_right(h)
@@ -26,8 +29,7 @@ func _ready() -> void:
 	Ban.check()   # khóa tài khoản: throttled read of ban/{uid}
 	Iap.deliver_queue.call_deferred()
 	_new_titles.call_deferred(h)
-	_maybe_checkin.call_deferred(h)
-	_maybe_unlock.call_deferred(h)
+	_popups.call_deferred(h)
 	_lb_carry.call_deferred(h)
 	if GameClock.day_held():   # offline past the last day the server confirmed
 		get_tree().create_timer(2.5).timeout.connect(func():
@@ -100,29 +102,73 @@ func _open_checkin() -> void:
 			b.text = "Điểm danh")
 	)
 
-func _maybe_checkin(h: Dictionary) -> void:
-	var key := "%d_%s" % [Game.slot, Daily.today()]
-	if not Unlock.open(h, "quest") or not Unlock.fresh(h).is_empty() or not Checkin.can_claim(h) or _auto_day == key or Game.autoplay:
+## One panel at a time on arrival: Mở Khóa, then Bế Quan, then Điểm danh.
+## A visit that opens none asks (once per phone) for Android reminders; 1.10.0
+## moved that prompt here from the first won duel's result screen, where it got
+## in the way of the second duel (23% of new players stopped there).
+func _popups(h: Dictionary) -> void:
+	if _maybe_unlock(h) or _maybe_bq(h) or _maybe_checkin(h):
 		return
+	if int(h.get("wins", 0)) >= 1 and not _test_run():
+		get_tree().create_timer(0.8).timeout.connect(Notify.ask_once)
+
+func _test_run() -> bool:
+	if Game.autoplay:
+		return true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot") or a.begins_with("--screen"):
-			return
+			return true
+	return false
+
+func _maybe_checkin(h: Dictionary) -> bool:
+	var key := "%d_%s" % [Game.slot, Daily.today()]
+	if not Unlock.open(h, "quest") or not Unlock.fresh(h).is_empty() or not Checkin.can_claim(h) or _auto_day == key or _test_run():
+		return false
 	_auto_day = key
 	_open_checkin()
+	return true
+
+## Bế Quan: back after POPUP_H hours or more, the haul opens by itself
+## (once per bank: "Đóng" means later; the hub button stays).
+static var _bq_auto := -1.0
+
+func _maybe_bq(h: Dictionary) -> bool:
+	if "--bqpanel" in OS.get_cmdline_user_args():
+		_open_bq()
+		return true
+	if not BeQuan.unlocked(h) or BeQuan.hours(h) < BeQuan.POPUP_H or _test_run():
+		return false
+	var t := float(BeQuan.ensure(h).t)
+	if _bq_auto == t:
+		return false
+	_bq_auto = t
+	_open_bq()
+	return true
+
+func _open_bq() -> void:
+	var p := BeQuanPanel.new()
+	p.on_close = func():
+		if p.collected:
+			Game.goto(HubScreen.new())   # level, exp bar and tiles have moved
+		else:
+			_maybe_checkin(Game.hero)
+	ui.add_child(p)
 
 ## Fight modes that have just opened (heroes made in 1.7.0+).
-func _maybe_unlock(h: Dictionary) -> void:
+func _maybe_unlock(h: Dictionary) -> bool:
 	var ids := Unlock.fresh(h)
 	if ids.is_empty() or Game.autoplay:
-		return
+		return false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--screen") and not "--unlockpanel" in OS.get_cmdline_user_args():
-			return
+			return false
 	var p := UnlockPanel.new(ids.slice(0, 3))
 	p.on_close = func():
 		_wallet_refresh()
-		_maybe_checkin(h)
+		if not _maybe_bq(h):
+			_maybe_checkin(h)
 	ui.add_child(p)
+	return true
 
 ## New titles since last time: a toast pointing at the Nhân Vật screen.
 func _new_titles(h: Dictionary) -> void:
@@ -233,8 +279,34 @@ func _left(h: Dictionary) -> void:
 		var pn := Path7.pending(h)
 		var pd := int(Path7.state(h).n)
 		var tmr := pn <= 0 and pd < Path7.DAYS   # nothing to collect: show what tomorrow opens
-		var pt := _tile("Hành Trình 7 Ngày", L.f("%d phần thưởng đang chờ!", pn) if pn > 0 else (L.f("Ngày mai: %s", Path7.prize(h, pd)) if tmr else L.f("Ngày %d/%d", [pd, Path7.DAYS])), "path7",
-			Color(0.6, 0.42, 0.1), func(): Game.goto(Path7Screen.new()), 78, 18)
+		# 1.10.0: only 4.5% ever opened a chest; the day-7 outfit is the hook, so
+		# it is named on the tile whenever nothing else is (and pictured)
+		var o7 := Path7._outfit(h)
+		var wpn_next: bool = tmr and Path7.BOX[pd].has("weapon")
+		var show_o7 := false
+		var sub7 := L.f("Ngày %d/%d", [pd, Path7.DAYS])
+		if pn > 0:
+			sub7 = L.f("%d phần thưởng đang chờ!", pn)
+		elif wpn_next:
+			sub7 = L.f("Ngày mai: %s", Path7.prize(h, pd))
+		elif not o7.is_empty() and not Path7.box_open(h, Path7.DAYS - 1):
+			show_o7 = true
+			sub7 = L.f("Ngày mai: Y Phục %s!", L.t(str(o7.name))) if tmr and pd == Path7.DAYS - 1 else L.f("Ngày 7: Y Phục %s", L.t(str(o7.name)))
+		elif tmr:
+			sub7 = L.f("Ngày mai: %s", Path7.prize(h, pd))
+		var pt := _tile("Hành Trình 7 Ngày", sub7, "path7",
+			Color(0.6, 0.42, 0.1), func():
+				Funnel.device("g_p7_open")
+				Game.goto(Path7Screen.new()), 78, 18)
+		if show_o7:
+			var oi := TextureRect.new()
+			oi.texture = load("res://assets/ui/menu/outfit.png")
+			oi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			oi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			oi.custom_minimum_size = Vector2(56, 56)
+			oi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			oi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			(pt.get_meta("sub") as Control).get_parent().get_parent().add_child(oi)
 		if tmr and Path7.BOX[pd].has("weapon"):
 			var wt := Items.icon({"slot": "weapon", "tier": Path7.weapon_tier(h)}, str(Hero.sect(h).style))
 			if wt:
@@ -268,6 +340,14 @@ func _left(h: Dictionary) -> void:
 		_glow(mt)
 	var small := UI.hbox(8)
 	col.add_child(small)
+	if BeQuan.unlocked(h):   # 1.10.0
+		var hrs := BeQuan.hours(h)
+		var bt := L.t("Bế Quan · Viên mãn!") if BeQuan.full(h) else L.f("Bế Quan · %s", BeQuan.span_text(hrs))
+		var bb := UI.gold_button(bt, _open_bq, 17, 0) if hrs >= 1.0 else UI.button(bt, _open_bq, 17, 0)
+		bb.custom_minimum_size = Vector2(0, 40)
+		small.add_child(bb)
+		if hrs >= 1.0:
+			_glow(bb)
 	var tr := UI.button("Luyện Công", func(): Flow.start_training(), 17, 0)
 	tr.custom_minimum_size = Vector2(0, 40)
 	tr.visible = Unlock.open(h, "train")

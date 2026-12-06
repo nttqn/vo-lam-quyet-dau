@@ -15,6 +15,7 @@ static func go(id: String) -> void:
 		"tongsu": Game.goto(TongSuScreen.new())
 		"km": Game.goto(KinhMachScreen.new())
 		"lenhbai": Game.goto(LenhBaiScreen.new())
+		"path7": Game.goto(Path7Screen.new())
 
 var ids: Array
 var on_close: Callable
@@ -76,7 +77,14 @@ func _row(id: String) -> Control:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(l)
 	info.add_child(UI.label(L.f("Quà: %s", Unlock.gift_text(id)), 18, Color(0.6, 1.0, 0.65), UI.bold))
-	var b := UI.gold_button("Thử ngay", func(): go(id), 22, 160)
+	var cb := func(): go(id)
+	if id == "bequan":   # nothing banked yet: show what it is, then the rest of the hub popups
+		cb = func():
+			var hub = Game._current
+			queue_free()
+			if hub is HubScreen:
+				hub._open_bq()
+	var b := UI.gold_button("Xem" if id == "bequan" else "Thử ngay", cb, 22, 160)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(b)
 	return p

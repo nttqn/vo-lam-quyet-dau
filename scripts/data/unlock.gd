@@ -9,6 +9,8 @@ extends RefCounted
 ## id -> [level, name, what it is, gift {gold, jade, mats}]; no gift = it just appears.
 const LIST := {
 	"quest": [2, "Nhiệm Vụ", "", {}],
+	"path7": [2, "Hành Trình 7 Ngày", "Bảy ngày, mỗi ngày ba việc nhỏ và một rương. Rương ngày 7: Y Phục cao cấp của môn phái (+5% Công và Nội công).", {"jade": 5}],
+	"bequan": [3, "Bế Quan Tu Luyện", "Rời game nhân vật vẫn tu luyện, tối đa 12 giờ. Quay lại nhận kinh nghiệm, vàng và Huyền Thiết, xem quảng cáo được gấp đôi.", {"gold": 100}],
 	"train": [2, "Luyện Công", "", {}],
 	"gear": [3, "Trang Bị", "", {}],
 	"shop": [3, "Tiệm Binh Khí", "", {}],
@@ -27,7 +29,7 @@ const LIST := {
 	"km": [20, "Kinh Mạch", "Đả thông tám mạch, tăng chỉ số vĩnh viễn. Vào từ Nhân Vật.", {"mats": {"dan": 6}}],
 }
 ## Introduced to every hero, also those made before 1.7.0 (new in 1.8.0).
-const ALL_GENS := ["tongsu", "km", "lenhbai"]
+const ALL_GENS := ["tongsu", "km", "lenhbai", "bequan"]   # bequan: 1.10.0
 
 static func stepwise(h: Dictionary) -> bool:
 	return int(h.get("gen", 0)) >= 17

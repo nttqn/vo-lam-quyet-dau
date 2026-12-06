@@ -153,6 +153,9 @@ func _ready() -> void:
 	if "--lbtest" in args:
 		_lb_test()
 		return
+	if "--bqtest" in args:
+		_bq_test()
+		return
 	if "--unlocktest" in args:
 		_unlock_test()
 		return
@@ -332,6 +335,11 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 			Hero.add_exp(Game.hero, 0)
 			if "--p7done" in args:
 				Game.hero.path7 = {"n": 1, "day": Daily.today(), "got": ["0_0", "0_1", "0_2"], "box": [0], "skills": 9, "wboss": 0}
+			if "--p7d3" in args:   # 1.10.0: on day 3 with nothing to collect
+				Game.hero.path7 = {"n": 3, "day": Daily.today(), "got": ["0_0", "0_1", "0_2", "1_0", "1_1", "1_2", "2_0", "2_1", "2_2"], "box": [0, 1, 2], "skills": 9, "wboss": 0}
+			if "--bqh=" in " ".join(args):   # 1.10.0: Bế Quan banked n hours (add --bqpanel for the panel)
+				Game.hero.opened = Unlock.LIST.keys().filter(func(id): return Unlock.level(id) <= int(Game.hero.level))
+				Game.hero.bq = {"t": GameClock.now() - float(_arg(args, "--bqh=", "0")) * 3600.0, "n": 0}
 			Game.goto(HubScreen.new())
 		"hub":
 			Game.hero.gen = 0
@@ -631,6 +639,12 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 			var t := TitleScreen.new()
 			Game.goto(t)
 			t.ui.add_child.call_deferred(HelpPanel.new())
+		"result1":   # 1.10.0: the first duel won, "Trận kế" counting down
+			Game.hero.gen = 17
+			Game.hero.fights = 1
+			Game.hero.stars = {"0_0": 3}
+			Game.goto(ResultScreen.new({"mode": "stage", "r": 0, "s": 0, "won": true, "stars": 3,
+				"res": {"max_combo": 7, "seconds": 54}, "rewards": {"exp": 82, "gold": 68, "jade": 2}, "levels": 1}))
 		"result":
 			if "--returngift" in args:   # 1.8.1: day one claimed, Quà Tái Ngộ tomorrow
 				Game.hero.checkin = {"day": Daily.today(), "n": 1}
@@ -835,11 +849,11 @@ func _unlock_test() -> void:
 	for k in 3:
 		Hero.tried(h, 1, false)
 	ok = c.call("ignored three times = done", Hero.untried(h).is_empty()) and ok
-	ok = c.call("dungeon + arena introduced at lv 4", Unlock.fresh(h) == ["dungeon", "arena"]) and ok
+	ok = c.call("path7 + bequan + dungeon + arena introduced at lv 4", Unlock.fresh(h) == ["path7", "bequan", "dungeon", "arena"]) and ok
 	var iron := Mats.count(h, "iron")
 	Unlock.take(h, "dungeon")
 	Unlock.take(h, "dungeon")
-	ok = c.call("gift once", Mats.count(h, "iron") == iron + 6 and Unlock.fresh(h) == ["arena"]) and ok
+	ok = c.call("gift once", Mats.count(h, "iron") == iron + 6 and Unlock.fresh(h) == ["path7", "bequan", "arena"]) and ok
 	var old := Hero.create("Test B", "nga_mi")
 	for k in ["gen", "new_sk", "tips", "opened"]:
 		old.erase(k)
@@ -915,6 +929,46 @@ func _replay_test(i: int, bad: int) -> void:
 			print("REPLAYTEST %d %s: replay same=%s" % [i, cfg.mode, wr.get("same", false)])
 			_replay_test.call_deferred(i + 1, bad + (0 if wr.get("same", false) else 1))))
 	Game.goto(fs)
+
+## -- --bqtest: Bế Quan (1.10.0) hours, cap, haul, collect, clock set back, reminder delay.
+func _bq_test() -> void:
+	var fails := []
+	var ok := func(cond: bool, what: String):
+		if not cond:
+			fails.append(what)
+	var h := Hero.create("Thử", "thieu_lam")
+	h.gen = 17
+	Game.hero = h
+	ok.call(not BeQuan.unlocked(h), "locked at lv1")
+	h.level = 5
+	ok.call(BeQuan.unlocked(h), "open at lv5")
+	var now := GameClock.now()
+	h.bq = {"t": now - 3 * 3600.0, "n": 0}
+	ok.call(absf(BeQuan.hours(h) - 3.0) < 0.01, "3 h banked")
+	var fh := BeQuan.full_haul(5)
+	var hl := BeQuan.haul(h)
+	ok.call(int(hl.exp) == int(int(fh.exp) * 0.25) and int(hl.gold) == int(int(fh.gold) * 0.25), "quarter haul %s of %s" % [hl, fh])
+	h.bq.t = now - 30 * 3600.0
+	ok.call(BeQuan.hours(h) == BeQuan.FULL_H and BeQuan.full(h), "capped at 12 h")
+	var gold0 := int(h.gold)
+	var rw := BeQuan.collect(h, 2)
+	ok.call(int(rw.gold) == 2 * int(fh.gold) and int(h.gold) == gold0 + int(rw.gold), "x2 collect gold")
+	ok.call(BeQuan.hours(h) < 0.01 and not BeQuan.ready(h) and BeQuan.collect(h).is_empty(), "clock restarts")
+	h.bq.t = now + 5 * 3600.0   # phone clock was ahead at collect time, now back
+	ok.call(BeQuan.hours(h) == 0.0, "future start = nothing")
+	for lv in [5, 10, 20, 40, 60, 80]:
+		var e := int(BeQuan.full_haul(lv).exp)
+		ok.call(2 * e <= (2 if lv < 30 else 1.2) * Hero.exp_need(lv) + 1, "lv%d full x2 exp %d within limit" % [lv, 2 * e])
+	ok.call(BeQuan.full_haul(15).mats.has("star") and not BeQuan.full_haul(14).mats.has("star"), "star mats from lv15")
+	h.bq.t = now
+	var d := Notify.bq_delay(h)
+	var local := int(Time.get_unix_time_from_system()) + d + int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var hr := posmod(local, 86400) / 3600
+	ok.call(d >= int(BeQuan.FULL_H * 3600) - 5 and hr >= 8 and hr < 22, "reminder in daytime (in %d s, %d h)" % [d, hr])
+	h.bq.t = now - 11.8 * 3600.0
+	ok.call(Notify.bq_delay(h) == 0, "no reminder within 30 min")
+	print("BQTEST " + ("OK" if fails.is_empty() else "FAIL " + str(fails)))
+	get_tree().quit()
 
 ## -- --lbtest: Lệnh Bài seasons, points, claims, purchase, rollover; Tỉ Võ place bands.
 func _lb_test() -> void:

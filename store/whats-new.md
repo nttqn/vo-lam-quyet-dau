@@ -2,21 +2,37 @@
 
 Play: ≤ 500 ký tự mỗi ngôn ngữ. App Store: ô "What's New in This Version" của từng localization.
 
-## 1.9.1 (26)
+## 1.10.0 (27)
 
 Cùng một nội dung cho Google Play và App Store.
 
 **vi-VN / Vietnamese**
+• Bế Quan Tu Luyện (từ cấp 3): rời game nhân vật vẫn tu luyện tới 12 giờ. Quay lại nhận kinh nghiệm, vàng và Huyền Thiết, xem quảng cáo được gấp đôi.
 • Y Phục cao cấp nay tăng 5% Công và Nội công khi sở hữu, mặc bộ nào cũng được.
+• Hành Trình 7 Ngày hiện rõ ngoài sảnh, rương ngày 7 là Y Phục cao cấp của môn phái.
+• Vùng đầu: thắng xong tự vào trận kế, chạm màn hình để dừng.
+• Học đỡ đòn dễ hơn: sư phụ đỡ mẫu một đòn rồi mới đến lượt bạn.
 
 **en-US / English (U.S.)**
+• Secluded Training (level 3+): your hero trains up to 12 hours while you are away. Come back for EXP, gold and Dark Iron; an ad doubles it.
 • Premium outfits now give +5% Attack and Inner Power once owned, whichever outfit you wear.
+• The 7-Day Journey is easier to find; day 7 gives your sect's premium outfit.
+• First region: after a win the next duel starts by itself; tap to stop.
+• Easier to learn blocking: your master blocks one blow for you, then it's your turn.
 
 **zh-TW / Chinese (Traditional)**
+• 閉關修練（3 級起）：離開遊戲時角色仍修練最多 12 小時。回來領取經驗、金幣與玄鐵，看廣告可加倍。
 • 高級服飾擁有後即提升 5% 攻擊與內功，穿哪套都有效。
+• 七日旅程在大廳更醒目，第 7 天寶箱是門派高級服飾。
+• 第一區：勝利後自動進入下一戰，點擊螢幕即可停止。
+• 格擋更好學：師父先示範擋下一招，再換你來。
 
 **ko-KR / Korean**
+• 폐관 수련(3레벨부터): 게임을 떠나 있어도 최대 12시간 수련합니다. 돌아와서 경험치, 금, 현철을 받고 광고를 보면 두 배.
 • 고급 의상을 보유하면 어떤 의상을 입어도 공격력과 내공 +5%.
+• 7일의 여정이 로비에서 더 잘 보이며, 7일차 상자는 문파 고급 의상입니다.
+• 첫 지역: 승리하면 다음 대결이 자동으로 시작되며, 화면을 터치하면 멈춥니다.
+• 방어 배우기가 더 쉬워졌습니다: 사부가 한 번 막아 보인 뒤 당신 차례.
 
 ## 1.9.0 (25)
 

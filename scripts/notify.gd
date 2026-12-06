@@ -12,6 +12,8 @@ const HOUR := 19
 const IDS := [101, 102, 103, 107]
 ## Days ahead of each reminder. 1.8.1 added day 2: D1 18% fell to 10% on D2.
 const AHEAD := [1, 2, 3, 7]
+## 1.10.0: Bế Quan full, moved out of the night (22:00-08:00 → 08:00).
+const BQ_ID := 110
 static var _p: Object = null
 static var _looked := false
 
@@ -59,6 +61,28 @@ static func on_background() -> void:
 		var m := message(Game.hero, i)
 		if not m.is_empty():
 			p.schedule(IDS[i], seconds_to(HOUR, AHEAD[i]), m.title, m.body)
+	var bq := bq_delay(Game.hero)
+	if bq > 0:
+		var h := Game.hero
+		p.schedule(BQ_ID, bq, L.t("Bế quan đã viên mãn"),
+			L.f("%s đã tu luyện đủ %d giờ: %s đang chờ nhận.", [str(h.get("name", "")), int(BeQuan.FULL_H), BeQuan.text(BeQuan.full_haul(int(h.level)))]))
+
+## Seconds from now until the Bế Quan bank is full, shifted out of the night;
+## 0 = no reminder (locked, or full within 30 minutes / already).
+static func bq_delay(h: Dictionary) -> int:
+	if not BeQuan.unlocked(h):
+		return 0
+	var secs := int(BeQuan.full_at(h) - GameClock.now())
+	if secs < 1800:
+		return 0
+	var at := int(Time.get_unix_time_from_system()) + secs
+	var local := at + int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var hr := posmod(local, 86400) / 3600
+	if hr >= 22:
+		secs += 86400 - posmod(local, 86400) + 8 * 3600
+	elif hr < 8:
+		secs += 8 * 3600 - posmod(local, 86400)
+	return secs
 
 ## Seconds from now until `hour`:00 local time, `days` days ahead.
 static func seconds_to(hour: int, days: int) -> int:
