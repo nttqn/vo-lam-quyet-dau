@@ -9,21 +9,25 @@ Cùng một nội dung cho Google Play và App Store.
 **vi-VN / Vietnamese**
 • Lệnh Bài Võ Lâm (từ cấp 5): mùa 4 tuần, 30 bậc. Mọi trận đấu và nhiệm vụ ngày đều cho điểm, mỗi bậc một phần thưởng. Nhánh Hào Kiệt có Ngọc, Thiên Tinh Thạch, Y Phục môn phái và danh hiệu.
 • Tỉ Võ thưởng theo hạng cuối mùa: top 100 nhận Ngọc và nguyên liệu, hạng 1 nhận danh hiệu Thiên Hạ Đệ Nhất, top 10 nhận Thập Đại Cao Thủ.
+• Y Phục cao cấp nay tăng 5% Công và Nội công khi sở hữu, mặc bộ nào cũng được.
 • Cân bằng môn phái: Kim Chung Tráo (Thiếu Lâm) yếu đi, Nga Mi hồi máu nhanh hơn ở cấp thấp, Võ Đang mạnh hơn từ cấp 25, ám khí Đường Môn xuyên đỡ mạnh hơn.
 
 **en-US / English (U.S.)**
 • Wulin Token Pass (level 5+): 4-week seasons, 30 tiers. Every fight and daily quest gives points, every tier a reward. The Hero track adds Jade, Star Stones, a sect outfit and a title.
 • Duel now rewards your final rank: the top 100 get Jade and materials, #1 earns First Under Heaven, the top 10 Ten Great Masters.
+• Premium outfits now give +5% Attack and Inner Power once owned, whichever outfit you wear.
 • Sect balance: Shaolin's Golden Bell Shield is weaker, Emei heals faster at low levels, Wudang is stronger from level 25, blocked Tang Clan throws deal more damage.
 
 **zh-TW / Chinese (Traditional)**
 • 武林令牌（5 級起）：每季 4 週、30 階。每場戰鬥與每日任務都有積分，每階一份獎勵。豪傑獎勵線有玉、天星石、門派服飾與稱號。
 • 比武季末依排名發獎：前 100 名獲得玉與材料，第 1 名獲得「天下第一」稱號，前 10 名獲得「十大高手」。
+• 高級服飾擁有後即提升 5% 攻擊與內功，穿哪套都有效。
 • 門派平衡：少林金鐘罩減弱，峨嵋低等級回血更快，武當 25 級起更強，唐門暗器被格擋仍造成更多傷害。
 
 **ko-KR / Korean**
 • 무림 영패(5레벨부터): 4주 시즌, 30단계. 모든 전투와 일일 임무로 점수를 얻고 단계마다 보상. 호걸 라인에는 옥, 천성석, 문파 의상과 칭호.
 • 비무 시즌 종료 순위 보상: 100위 이내 옥과 재료, 1위는 천하제일, 10위 이내는 십대고수 칭호.
+• 고급 의상을 보유하면 어떤 의상을 입어도 공격력과 내공 +5%.
 • 문파 밸런스: 소림 금종조 약화, 아미 낮은 레벨 회복 속도 증가, 무당은 25레벨부터 강화, 당문 암기는 막혀도 더 큰 피해.
 
 ## 1.8.1 (24)

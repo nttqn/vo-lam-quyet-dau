@@ -4,6 +4,9 @@ extends RefCounted
 ## (assets/models/chars/<SectModel>_<Id>.fbx, made like the base sect models).
 ## An outfit whose model file is not in the game yet shows as "coming soon".
 ## h.outfits = [owned ids], h.outfit = worn id ("" = the sect's own clothes).
+## Owning a premium outfit (worn or not) gives +5% Công and Nội công (1.9.0).
+
+const BONUS := 0.05
 
 const LIST := {
 	"thieu_lam": [{"id": "KimCang", "name": "Kim Cang", "price": 300, "desc": "Áo vàng viền đỏ, rồng vàng thêu sau lưng, chuỗi hạt vàng."}],
@@ -32,3 +35,19 @@ static func model_for(sect_id: String, id: String) -> String:
 	if id != "" and available(sect_id, id):
 		return model_name(sect_id, id)
 	return str(Sects.get_sect(sect_id).look.get("model", ""))
+
+## Fraction added to atk and qi: BONUS once the hero owns any of the sect's
+## premium outfits that is in the game (worn or not).
+static func bonus(h: Dictionary) -> float:
+	for o in of(str(h.get("sect", ""))):
+		if owned(h, str(o.id)) and available(str(h.sect), str(o.id)):
+			return BONUS
+	return 0.0
+
+## Applies the outfit bonus to finished stats (Hero.stats).
+static func apply_pct(st: Dictionary, h: Dictionary) -> void:
+	var p := bonus(h)
+	if p <= 0.0:
+		return
+	for k in ["atk", "qi"]:
+		st[k] = float(st[k]) * (1.0 + p)

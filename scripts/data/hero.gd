@@ -212,6 +212,7 @@ static func stats(h: Dictionary) -> Dictionary:
 	KinhMach.add_flat(g, h)
 	var st := Build.stats(int(h.level), h.pts, sect(h), g)
 	KinhMach.apply_pct(st, h)
+	Outfits.apply_pct(st, h)
 	return st
 
 static func skill_scaled(m: Dictionary, lv: int, book := "") -> Dictionary:

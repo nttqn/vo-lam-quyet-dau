@@ -35,6 +35,7 @@ func _initialize() -> void:
 		bad += 1
 		print("FAIL honest save changed")
 	# 3. a perfect real hero at every level stays under max_power: legendary +15
+	# (plus the premium outfit bonus)
 	# in every slot at the highest tier its story progress allows (boss drops,
 	# shop, tower and dailies all follow it), maxed skills
 	for lv in [1, 2, 5, 8, 10, 12, 15, 20, 25, 28, 30, 40, 60, 80]:
@@ -49,6 +50,8 @@ func _initialize() -> void:
 					p.gear[slot] = it
 				for i in KinhMach.LIST.size():   # Kinh Mạch (1.8.0) maxed for the level
 					KinhMach.levels(p)[i] = KinhMach.cap(p, i)
+				for o in Outfits.of(sid):   # premium outfit bonus (+5% Công/Nội công)
+					p["outfits"] = [str(o.id)]
 				if sid == "thieu_lam" and build == "the":
 					print("perfect L%d power %d (cap %d, Kinh Mạch %d levels)" % [lv, Hero.power(p), Build.max_power(lv), KinhMach.total(p)])
 				var doc := {"data": JSON.stringify({"level": lv, "stats": Hero.stats(p)}), "power": Hero.power(p)}

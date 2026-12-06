@@ -48,7 +48,7 @@ func _build() -> void:
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.add_child(sp)
-	var n := UI.label("Y phục chỉ đổi vẻ ngoài, không đổi chỉ số. Người khác thấy bộ bạn mặc khi tỉ võ.", 16, Color(0.78, 0.75, 0.7))
+	var n := UI.label("Sở hữu y phục cao cấp: Công và Nội công +5%, mặc bộ nào cũng được. Người khác thấy bộ bạn mặc khi tỉ võ.", 16, Color(0.78, 0.75, 0.7))
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_list.add_child(n)
 
@@ -64,6 +64,8 @@ func _row(id: String, nm: String, desc: String, price: int, ready: bool, worn: b
 	var d := UI.label(desc, 16, Color(0.85, 0.82, 0.75))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(d)
+	if id != "":
+		info.add_child(UI.label("Sở hữu: Công và Nội công +5%", 17, Color(0.55, 0.9, 0.55), UI.bold))
 	if not ready:
 		var l := UI.label("Sắp ra mắt", 18, Color(0.75, 0.72, 0.66), UI.bold)
 		row.add_child(l)
