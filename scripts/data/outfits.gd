@@ -4,7 +4,7 @@ extends RefCounted
 ## (assets/models/chars/<SectModel>_<Id>.fbx, made like the base sect models).
 ## An outfit whose model file is not in the game yet shows as "coming soon".
 ## h.outfits = [owned ids], h.outfit = worn id ("" = the sect's own clothes).
-## Owning a premium outfit (worn or not) gives +5% Công and Nội công (1.9.0).
+## Owning a premium outfit (worn or not) gives +5% Công and Nội công (1.9.1).
 
 const BONUS := 0.05
 
