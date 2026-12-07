@@ -85,6 +85,7 @@ func _ready() -> void:
 	# which GPUs players have (f_gpu_powervr_rogue_ge8320, ...) and the level auto picked
 	Funnel.device(Funnel.clean("f_gpu_" + Gfx.gpu_name()))   # clean: rules need [a-z0-9_]{2,40}
 	Funnel.device("fq_%s_auto_l%d" % [Gfx.gpu_family(), 3 if Gfx.auto_level() == 0 and Gfx.auto_ultra() else Gfx.auto_level()])
+	MemWatch.report_last()   # 1.10.0: the last session died in the foreground: how big was it
 	if Game.settings.has("in_fight"):   # the last run ended inside a fight (crash, kill, swipe away)
 		if int(Game.settings.in_fight) == 0:
 			Funnel.device("f_killed1")

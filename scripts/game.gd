@@ -28,6 +28,12 @@ func _ready() -> void:
 	Gfx.apply(get_tree())
 	_load_audio()
 	Notify.on_foreground()
+	if MemWatch.on():   # 1.10.0: field memory (VmRSS) for the NO MEMORY crashes
+		var mw := Timer.new()
+		mw.wait_time = MemWatch.TICK_S
+		mw.autostart = true
+		mw.timeout.connect(MemWatch.tick)
+		add_child(mw)
 	if Diag.on("memlog"):
 		var t := Timer.new()
 		t.wait_time = float(Diag.value("memlog_s", 5.0))
@@ -66,11 +72,13 @@ func _notification(what: int) -> void:
 		_go_back("wm")
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		Notify.on_background()
+		MemWatch.paused()
 		Ranks.flush()
 		MonPhai.flush()
 		Cloud.flush_now()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		Notify.on_foreground()
+		MemWatch.resumed()
 		Cloud.sync_time()   # GameClock: ask the server's time again after a pause
 
 func _input(event: InputEvent) -> void:
