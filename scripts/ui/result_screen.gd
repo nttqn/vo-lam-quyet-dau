@@ -359,7 +359,12 @@ func _coach_panel(h: Dictionary) -> Control:
 	var row := UI.hbox(10)
 	v.add_child(row)
 	var gid := str(grow[0])
-	var gb := UI.gold_button(str(grow[1]), func(): Coach.go(gid), 19, 0)
+	var gb := UI.gold_button(str(grow[1]), (func(): pass) if gid == "bequan" else func(): Coach.go(gid), 19, 0)
+	if gid == "bequan":   # collected once: the button has done its job
+		gb.pressed.connect(func(): Coach.open_bq(func(got: bool):
+			if got:
+				gb.disabled = true
+				gb.text = L.t("Đã nhận Bế Quan")))
 	gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(gb)
 	if not why.is_empty() and out.mode != "songhung":

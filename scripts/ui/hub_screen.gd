@@ -145,6 +145,25 @@ func _maybe_bq(h: Dictionary) -> bool:
 	_open_bq()
 	return true
 
+## 1.11.0 Quà Giang Hồ: one rewarded ad per gift, PER_DAY a day.
+func _gift_button(h: Dictionary) -> Button:
+	var left := AdGift.left(h)
+	var gr := AdGift.ready(h)
+	var gt := L.f("Quà · %d/%d", [left, AdGift.PER_DAY]) if left > 0 else L.t("Quà · mai")
+	var gb := UI.gold_button(gt, _open_gift, 17, 0) if gr else UI.button(gt, _open_gift, 17, 0)
+	gb.custom_minimum_size = Vector2(0, 40)
+	var gi := _small_icon("adgift", 32)
+	if gi:
+		gb.icon = gi
+	if gr:
+		_glow(gb)
+	return gb
+
+func _open_gift() -> void:
+	ui.add_child(AdGiftPanel.new(func(changed: bool):
+		if changed:
+			Game.goto(HubScreen.new())))   # level, wallet and the button moved
+
 func _open_bq() -> void:
 	var p := BeQuanPanel.new()
 	p.on_close = func():
@@ -222,13 +241,23 @@ func _right(h: Dictionary) -> void:
 				_glow(t)
 			_show_revenge()
 	# Phó Bản (forge materials) + Boss Thế Giới, with today's entries
+	# last line of the column: the next unlock (left) and Quà Giang Hồ (right)
 	var nu := Unlock.next(h)
+	var tail := UI.hbox(10)
 	if not nu.is_empty():
 		var nl := UI.label(L.f("Cấp %d mở: %s", [int(nu[0]), " · ".join(nu[1].map(func(x): return L.t(x)))]), 20, Color(0.9, 0.84, 0.68), UI.bold)
 		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 		nl.add_theme_constant_override("outline_size", 5)
-		(func(): right.add_child(nl)).call_deferred()
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tail.add_child(nl)
+	else:
+		var sp := Control.new()
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tail.add_child(sp)
+	if AdGift.unlocked(h):
+		tail.add_child(_gift_button(h))
+	(func(): right.add_child(tail)).call_deferred()
 	if not Unlock.open(h, "dungeon"):
 		return
 	var row2 := UI.hbox(12)

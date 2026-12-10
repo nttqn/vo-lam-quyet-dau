@@ -159,6 +159,9 @@ func _ready() -> void:
 	if "--r2test" in args:
 		_r2_test()
 		return
+	if "--agtest" in args:
+		_ag_test()
+		return
 	if "--unlocktest" in args:
 		_unlock_test()
 		return
@@ -343,7 +346,12 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 			if "--bqh=" in " ".join(args):   # 1.10.0: Bế Quan banked n hours (add --bqpanel for the panel)
 				Game.hero.opened = Unlock.LIST.keys().filter(func(id): return Unlock.level(id) <= int(Game.hero.level))
 				Game.hero.bq = {"t": GameClock.now() - float(_arg(args, "--bqh=", "0")) * 3600.0, "n": 0}
-			Game.goto(HubScreen.new())
+			if "--ag=" in " ".join(args):   # 1.11.0 Quà Giang Hồ: n gifts taken today (add --agpanel, --agwait for the gap)
+				Game.hero.ag = {"day": Daily.today(), "n": int(_arg(args, "--ag=", "0")), "t": GameClock.now() - (60.0 if "--agwait" in args else 3600.0)}
+			var hub := HubScreen.new()
+			Game.goto(hub)
+			if "--agpanel" in args:
+				(func(): hub._open_gift()).call_deferred()
 		"hub":
 			Game.hero.gen = 0
 			if "--notoast" in args:
@@ -1015,11 +1023,11 @@ func _r2_test() -> void:
 	for st in ["g_r2s3", "g_r3s1", "g_l4_r1s3", "g_l2_r6s3"]:
 		ok.call(not st in got, st + " not reached")
 	Journey.grit_lost(h, 1, 3)
-	ok.call(Journey.grit(h, 1, 3) == 2, "region 2 loss counts twice for Quyết Chí")
+	ok.call(Journey.grit(h, 1, 3) == 2, "region 2 loss counts twice for grit")
 	Journey.grit_lost(h, 2, 0)
 	ok.call(Journey.grit(h, 2, 0) == 1, "region 3 loss counts once")
-	ok.call(Journey.stage_ai(1, 3) < Journey.stage_ai(1, 2), "Kha Ảnh AI below the duel before")
-	ok.call(is_equal_approx(Journey.ease_of(1, 3), Journey.EASE[1] * 0.86), "Kha Ảnh stats eased")
+	ok.call(Journey.stage_ai(1, 3) < Journey.stage_ai(1, 2), "Kha Anh AI below the duel before")
+	ok.call(is_equal_approx(Journey.ease_of(1, 3), Journey.EASE[1] * 0.86), "Kha Anh stats eased")
 	ok.call(is_equal_approx(Journey.ease_of(1, 5), Journey.EASE[1] * 0.86), "region 2 boss eased")
 	ok.call(is_equal_approx(Journey.ease_of(2, 5), Journey.EASE[2] * Journey.EASE_BOSS[2]), "region 3 boss unchanged")
 	h.level = 12
@@ -1028,10 +1036,48 @@ func _r2_test() -> void:
 	h.bag = []
 	h.opened = ["bequan"]
 	h.bq = {"t": GameClock.now() - 3 * 3600.0, "n": 0}
-	ok.call(str(Coach.grow(h)[0]) == "bequan", "coach: Bế Quan with 3 h banked (got %s)" % str(Coach.grow(h)[0]))
+	ok.call(str(Coach.grow(h)[0]) == "bequan", "coach: bequan with 3 h banked (got %s)" % str(Coach.grow(h)[0]))
 	h.bq = {"t": GameClock.now() - 0.5 * 3600.0, "n": 0}
 	ok.call(str(Coach.grow(h)[0]) != "bequan", "coach: not for half an hour")
 	print("R2TEST " + ("OK" if fails.is_empty() else "FAIL " + str(fails)))
+	get_tree().quit()
+
+## -- --agtest: Quà Giang Hồ (1.11.0) daily count, gap, growing gifts, new day, clock set back.
+func _ag_test() -> void:
+	var fails := []
+	var ok := func(cond: bool, what: String):
+		if not cond:
+			fails.append(what)
+	var h := Hero.create("Thử", "nga_mi")
+	h.gen = 17
+	Game.hero = h
+	ok.call(not AdGift.unlocked(h), "locked at lv1")
+	h.level = AdGift.MIN_LEVEL
+	ok.call(AdGift.unlocked(h) and AdGift.ready(h) and AdGift.left(h) == 3, "open, 3 left")
+	var g0 := int(h.gold)
+	var rw := AdGift.take(h)
+	ok.call(not rw.is_empty() and int(h.gold) == g0 + int(rw.gold), "first gift paid")
+	ok.call(AdGift.left(h) == 2 and not AdGift.ready(h) and AdGift.wait_s(h) > 500, "gap after a gift (%d s)" % AdGift.wait_s(h))
+	ok.call(AdGift.take(h).is_empty(), "no gift inside the gap")
+	h.ag.t = GameClock.now() - 11 * 60.0
+	ok.call(AdGift.ready(h), "ready after 11 min")
+	var j0 := int(h.jade)
+	AdGift.take(h)
+	h.ag.t = GameClock.now() - 11 * 60.0
+	var r3 := AdGift.take(h)
+	ok.call(int(r3.get("jade", 0)) == 3 and int(h.jade) == j0 + 3, "third gift has 3 jade")
+	ok.call(AdGift.left(h) == 0 and AdGift.wait_s(h) == -1 and AdGift.take(h).is_empty(), "none left today")
+	var a := AdGift.gift(0, 20)
+	var b := AdGift.gift(2, 20)
+	ok.call(int(b.gold) > int(a.gold) and int(b.mats.iron) > int(a.mats.iron) and b.mats.has("star") and not a.mats.has("wash"), "gifts grow")
+	h.ag.day = "2000-01-01"
+	ok.call(AdGift.left(h) == 3, "new day: 3 again")
+	h.ag.t = GameClock.now() + 3600.0
+	h.ag.n = 1
+	ok.call(AdGift.wait_s(h) == int(AdGift.GAP_MIN * 60.0), "clock set back: full gap again")
+	h.ag = "junk"
+	ok.call(AdGift.left(h) == 3, "bad save value tolerated")
+	print("AGTEST " + ("OK" if fails.is_empty() else "FAIL " + str(fails)))
 	get_tree().quit()
 
 ## -- --lbtest: Lệnh Bài seasons, points, claims, purchase, rollover; Tỉ Võ place bands.

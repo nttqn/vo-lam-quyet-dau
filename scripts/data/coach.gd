@@ -106,10 +106,19 @@ static func go(id: String) -> void:
 		"skill": Game.goto(SkillScreen.new())
 		"dungeon": Game.goto(DungeonScreen.new())
 		"train": Flow.start_training()
-		"bequan":   # the panel over the result screen: collect, then "Đấu lại" is right there
-			var cur = Game._current
-			if cur is Screen and (cur as Screen).ui != null:
-				(cur as Screen).ui.add_child(BeQuanPanel.new())
-			else:
-				Game.goto(HubScreen.new())
+		"bequan": open_bq()
 		_: Flow.start_arena(0)
+
+## Bế Quan over the current screen (the result screen: collect, then "Đấu lại"
+## is right there). after(collected) runs when the panel closes.
+static func open_bq(after := Callable()) -> void:
+	Funnel.device("f_coach")
+	var cur = Game._current
+	if not (cur is Screen and (cur as Screen).ui != null):
+		Game.goto(HubScreen.new())
+		return
+	var p := BeQuanPanel.new()
+	p.on_close = func():
+		if after.is_valid():
+			after.call(p.collected)
+	(cur as Screen).ui.add_child(p)

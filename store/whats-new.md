@@ -7,28 +7,28 @@ Play: ≤ 500 ký tự mỗi ngôn ngữ. App Store: ô "What's New in This Vers
 Cùng một nội dung cho cả hai cửa hàng (không emoji, gạch đầu dòng •).
 
 **vi-VN / Vietnamese**
-• Trận đấu mượt hơn trên máy yếu: hiệu ứng tia lửa, bụi khi trúng đòn được dựng sẵn từ đầu trận, không còn khựng mỗi lần ra đòn.
-• Vùng 2 Trúc Lâm Thâm Xứ dễ thở hơn: Kha Ảnh và Trúc Lâm Lão Nhân yếu đi, mỗi lần thua cộng Quyết Chí gấp đôi như ở vùng đầu.
-• Sư Phụ Chỉ Điểm: thua trận khi Bế Quan đã tích từ 1 giờ sẽ có nút nhận ngay rồi đấu lại.
-• Nút quảng cáo Quyết Chí ghi đúng mức tăng thật.
+• Quà Giang Hồ (từ cấp 4): mỗi ngày 3 phần quà ở sảnh, mỗi phần một quảng cáo, phần thứ ba có Ngọc.
+• Trận đấu mượt hơn trên máy yếu: hiệu ứng trúng đòn dựng sẵn từ đầu trận, hết khựng khi ra đòn. Mức Siêu nhẹ bỏ hẳn hạt tia lửa.
+• Vùng 2 Trúc Lâm Thâm Xứ dễ thở hơn: Kha Ảnh và Trúc Lâm Lão Nhân yếu đi, mỗi lần thua cộng Quyết Chí gấp đôi.
+• Sư Phụ Chỉ Điểm: thua trận khi Bế Quan đã tích từ 1 giờ có nút nhận ngay rồi đấu lại.
 
 **en-US / English (U.S.)**
-• Smoother fights on low-end phones: hit sparks and dust are prepared when the fight starts, so blows no longer stutter.
-• Region 2, Deep Bamboo Forest, is gentler: Ke Ying and the Old Man of the Bamboo are weaker, and each loss adds double Resolve, as in the first region.
-• Master's Advice: after a loss with an hour or more of Secluded Training banked, claim it right there and fight again.
-• The Resolve ad button now shows the real bonus.
+• Wanderer's Gift (level 4+): 3 gifts a day in the lobby, one ad each; the third includes Jade.
+• Smoother fights on low-end phones: hit effects are prepared when the fight starts, so blows no longer stutter. Ultra Low drops spark particles.
+• Region 2, Deep Bamboo Forest, is gentler: Ke Ying and the Old Man of the Bamboo are weaker, and each loss adds double Resolve.
+• Master's Advice: lose with an hour of Seclusion banked and you can claim it right there.
 
 **zh-TW / Chinese (Traditional)**
-• 低階手機戰鬥更流暢：打擊火花與塵土在開戰時預先建立，出招不再卡頓。
-• 第二區竹林深處更好過：柯影與竹林老人減弱，每次落敗的決志加成與第一區相同，加倍累積。
+• 江湖禮（4 級起）：大廳每天 3 份禮物，每份看一則廣告，第三份含玉。
+• 低階手機戰鬥更流暢：打擊特效在開戰時預先建立，出招不再卡頓。極簡模式完全移除火花粒子。
+• 第二區竹林深處更好過：柯影與竹林老人減弱，每次落敗的決志加倍累積。
 • 師父指點：落敗時若閉關已累積 1 小時以上，可直接領取再戰。
-• 決志廣告按鈕顯示實際加成。
 
 **ko-KR / Korean**
-• 저사양 폰에서 전투가 더 부드러워졌습니다: 타격 불꽃과 먼지를 전투 시작 때 미리 준비해 공격할 때마다 끊기지 않습니다.
-• 2지역 죽림 심처가 쉬워졌습니다: 가영과 죽림 노인이 약해지고, 패배할 때마다 결의가 첫 지역처럼 두 배로 쌓입니다.
+• 강호의 선물(4레벨부터): 로비에서 하루 3개, 선물마다 광고 한 편, 세 번째에는 옥 포함.
+• 저사양 폰에서 전투가 더 부드러워졌습니다: 타격 효과를 전투 시작 때 미리 준비해 공격할 때 끊기지 않습니다. 초저사양 모드는 불꽃 입자를 완전히 뺍니다.
+• 2지역 죽림 심처가 쉬워졌습니다: 가영과 죽림 노인이 약해지고, 패배할 때마다 결의가 두 배로 쌓입니다.
 • 사부의 가르침: 폐관 수련이 1시간 이상 쌓인 상태에서 패배하면 바로 받고 다시 싸울 수 있습니다.
-• 결의 광고 버튼에 실제 증가량이 표시됩니다.
 
 ## 1.10.0 (27) — App Store
 

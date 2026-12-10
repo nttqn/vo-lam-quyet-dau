@@ -83,3 +83,10 @@ Dán PHẦN CHUNG rồi thay câu đầu bằng "A single game menu icon" và th
 One icon centered: Secluded training: inside a quiet mountain cave, a martial artist seen from behind sits cross-legged on a straw mat facing the rock wall, a soft golden aura rising around them. A burning incense stick sends a thin curl of smoke upward, and a heavy round stone door stands half open at the cave mouth with a crescent moon and drifting clouds outside. Warm amber and gold light inside, deep indigo night outside.
 ```
 Cắt: `godot --headless --path . --script res://tools/icon_cut.gd -- menu_8` → `assets/ui/menu/bequan.png`. Chưa có ảnh thì bảng Mở Khóa hiện không có hình.
+
+## Tấm 9 — `menu_9.png` (1 icon Quà Giang Hồ cho 1.11.0, canvas 1024x1024)
+Dán PHẦN CHUNG rồi thay câu đầu bằng "A single game menu icon" và thêm:
+```
+One icon centered: Gift of the rivers and lakes: a small lacquered red wooden gift box with gold corner fittings, its lid tied with a crimson silk cord, sitting open on a mossy stone by a mountain stream. Gold coins, a dark iron ingot and a pale jade bead spill out of it, and a soft warm glow rises from inside the box. Crimson and gold against cool misty green.
+```
+Cắt: `godot --headless --path . --script res://tools/icon_cut.gd -- menu_9` → `assets/ui/menu/adgift.png`. Chưa có ảnh thì nút Quà trên sảnh không có hình.

@@ -88,13 +88,23 @@ static func _no_shadow(g: GeometryInstance3D) -> void:
 
 ## Every pool built during the walk-in (each fight has its own Fx).
 func _fill_pools() -> void:
+	while _cores.size() < SPARK_POOL:
+		_cores.append(_make_core())
+	while _nums.size() < NUM_POOL:
+		_nums.append(_make_num())
+	if not particles_on():
+		return
 	for k in 2:
 		while _sparks[k].size() < SPARK_POOL:
 			_sparks[k].append(_make_spark(k == 1))
-	while _cores.size() < SPARK_POOL:
-		_cores.append(_make_core())
 	while _dusts.size() < DUST_POOL:
 		_dusts.append(_make_dust())
+
+## Siêu nhẹ (1.11.0): no spark or dust particles at all, only the core flash
+## and rings. CPUParticles3D simulate on the CPU every frame, and PowerVR phones
+## were still slow on Siêu nhẹ (fq_powervr_l3: 196 floor vs 61 ok).
+static func particles_on() -> bool:
+	return not Gfx.ultra()
 
 func _make_spark(heavy: bool) -> Dictionary:
 	var p := CPUParticles3D.new()
@@ -145,18 +155,19 @@ func _make_core() -> Dictionary:
 	return {"n": s, "m": fm, "tw": null}
 
 func spark(pos: Vector3, col: Color, heavy: bool, fx: String) -> void:
-	var k := 1 if heavy else 0
-	var pool: Array = _sparks[k]
-	if pool.size() < SPARK_POOL:
-		pool.append(_make_spark(heavy))
-		_spark_i[k] = pool.size() - 1
-	else:
-		_spark_i[k] = (_spark_i[k] + 1) % SPARK_POOL
-	var sp: Dictionary = pool[_spark_i[k]]
-	(sp.m as StandardMaterial3D).albedo_color = col.lerp(Color.WHITE, 0.3)
-	var p: CPUParticles3D = sp.p
-	p.position = pos
-	p.restart()
+	if particles_on():
+		var k := 1 if heavy else 0
+		var pool: Array = _sparks[k]
+		if pool.size() < SPARK_POOL:
+			pool.append(_make_spark(heavy))
+			_spark_i[k] = pool.size() - 1
+		else:
+			_spark_i[k] = (_spark_i[k] + 1) % SPARK_POOL
+		var sp: Dictionary = pool[_spark_i[k]]
+		(sp.m as StandardMaterial3D).albedo_color = col.lerp(Color.WHITE, 0.3)
+		var p: CPUParticles3D = sp.p
+		p.position = pos
+		p.restart()
 	# core flash
 	if _cores.size() < SPARK_POOL:
 		_cores.append(_make_core())
@@ -362,6 +373,8 @@ func _make_dust() -> CPUParticles3D:
 	return p
 
 func dust(x: float) -> void:
+	if not particles_on():
+		return
 	if _dusts.size() < DUST_POOL:
 		_dusts.append(_make_dust())
 		_dust_i = _dusts.size() - 1
@@ -371,24 +384,45 @@ func dust(x: float) -> void:
 	p.position = Vector3(x, 0.1, 0)
 	p.restart()
 
-func number(pos: Vector3, amount: float, crit: bool, col := Color(1, 0.95, 0.8)) -> void:
+## Damage numbers come from a pool too (one per blow, up to NUM_POOL on screen).
+const NUM_POOL := 8
+var _nums := []      # [{l, tw}]
+var _num_i := 0
+
+func _make_num() -> Dictionary:
 	var l := Label3D.new()
-	l.text = str(int(round(amount))) + ("!" if crit else "")
 	l.font = _num_font
-	l.font_size = 72 if crit else 52
 	l.outline_size = 14
 	l.outline_modulate = Color(0.15, 0.02, 0.02)
-	l.modulate = Color(1, 0.85, 0.2) if crit else col
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.pixel_size = 0.0035
-	l.position = pos + Vector3(randf_range(-0.2, 0.2), 0.0, 0.5)
+	l.visible = false
+	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(l)
+	return {"l": l, "tw": null}
+
+func number(pos: Vector3, amount: float, crit: bool, col := Color(1, 0.95, 0.8)) -> void:
+	if _nums.size() < NUM_POOL:
+		_nums.append(_make_num())
+		_num_i = _nums.size() - 1
+	else:
+		_num_i = (_num_i + 1) % NUM_POOL
+	var e: Dictionary = _nums[_num_i]
+	if e.tw and (e.tw as Tween).is_valid():
+		(e.tw as Tween).kill()
+	var l: Label3D = e.l
+	l.text = str(int(round(amount))) + ("!" if crit else "")
+	l.font_size = 72 if crit else 52
+	l.modulate = Color(1, 0.85, 0.2) if crit else col
+	l.position = pos + Vector3(randf_range(-0.2, 0.2), 0.0, 0.5)
+	l.visible = true
 	var tw := create_tween()
+	e.tw = tw
 	tw.set_parallel(true)
 	tw.tween_property(l, "position:y", l.position.y + 0.45, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(l, "modulate:a", 0.0, 0.8).set_delay(0.3)
-	tw.chain().tween_callback(l.queue_free)
+	tw.chain().tween_callback(l.hide)
 
 func text(pos: Vector3, s: String, col: Color) -> void:
 	var l := Label3D.new()
