@@ -37,6 +37,7 @@ func _unshaded(col: Color, add := true) -> StandardMaterial3D:
 static var _warmed := false
 
 func warm_up() -> void:
+	_fill_pools()
 	if _warmed or Diag.on("no_warm"):
 		return
 	_warmed = true
@@ -60,10 +61,45 @@ func warm_up() -> void:
 				(c as Label3D).modulate = dim
 				(c as Label3D).outline_modulate = Color(0, 0, 0, 0.02)
 
-func spark(pos: Vector3, col: Color, heavy: bool, fx: String) -> void:
+## 1.11.0: sparks and dust come from small pools. Building a CPUParticles3D,
+## its mesh, material and curve on every blow cost 1-2 ms on a desktop
+## (10-20 ms on the weak phones, right on the hit); a pooled one only restarts.
+const SPARK_POOL := 6
+const DUST_POOL := 4
+var _sparks := [[], []]      # [light, heavy] -> [{p, m}], used round-robin
+var _spark_i := [0, 0]
+var _dusts := []
+var _dust_i := 0
+var _cores := []             # [{n, m, tw}] core flashes
+var _core_i := 0
+static var _core_mesh: SphereMesh
+static var _fade_curve: Curve
+
+static func _curve() -> Curve:
+	if _fade_curve == null:
+		_fade_curve = Curve.new()
+		_fade_curve.add_point(Vector2(0, 1))
+		_fade_curve.add_point(Vector2(1, 0))
+	return _fade_curve
+
+## Effects never cast shadows (and a shadow-casting instance costs a pass).
+static func _no_shadow(g: GeometryInstance3D) -> void:
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## Every pool built during the walk-in (each fight has its own Fx).
+func _fill_pools() -> void:
+	for k in 2:
+		while _sparks[k].size() < SPARK_POOL:
+			_sparks[k].append(_make_spark(k == 1))
+	while _cores.size() < SPARK_POOL:
+		_cores.append(_make_core())
+	while _dusts.size() < DUST_POOL:
+		_dusts.append(_make_dust())
+
+func _make_spark(heavy: bool) -> Dictionary:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
-	p.emitting = true
+	p.emitting = false
 	p.amount = maxi(4, int((26 if heavy else 14) * Gfx.particles()))
 	p.lifetime = 0.35
 	p.explosiveness = 1.0
@@ -81,38 +117,68 @@ func spark(pos: Vector3, col: Color, heavy: bool, fx: String) -> void:
 	p.scale_amount_max = 1.4
 	var q := QuadMesh.new()
 	q.size = Vector2(0.09, 0.09)   # soft round dot: reads about like the old 0.06 square
-	var mm := _unshaded(col.lerp(Color.WHITE, 0.3))
+	var mm := _unshaded(Color.WHITE)
 	mm.albedo_texture = _soft_dot()
 	mm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	_pin(mm)
 	q.material = mm
 	p.mesh = q
-	var curve := Curve.new()
-	curve.add_point(Vector2(0, 1))
-	curve.add_point(Vector2(1, 0))
-	p.scale_amount_curve = curve
-	p.position = pos
+	p.scale_amount_curve = _curve()
+	_no_shadow(p)
 	add_child(p)
-	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
-	# core flash
+	return {"p": p, "m": mm}
+
+func _make_core() -> Dictionary:
+	if _core_mesh == null:
+		_core_mesh = SphereMesh.new()
+		_core_mesh.radius = 0.5
+		_core_mesh.height = 1.0
+		_core_mesh.radial_segments = 10
+		_core_mesh.rings = 5
 	var s := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.5
-	sm.height = 1.0
-	sm.radial_segments = 10
-	sm.rings = 5
-	s.mesh = sm
-	var fm := _unshaded(Color(col.r, col.g, col.b, 0.9))
+	s.mesh = _core_mesh
+	var fm := _unshaded(Color.WHITE)
 	s.material_override = fm
+	s.visible = false
+	_no_shadow(s)
+	add_child(s)
+	return {"n": s, "m": fm, "tw": null}
+
+func spark(pos: Vector3, col: Color, heavy: bool, fx: String) -> void:
+	var k := 1 if heavy else 0
+	var pool: Array = _sparks[k]
+	if pool.size() < SPARK_POOL:
+		pool.append(_make_spark(heavy))
+		_spark_i[k] = pool.size() - 1
+	else:
+		_spark_i[k] = (_spark_i[k] + 1) % SPARK_POOL
+	var sp: Dictionary = pool[_spark_i[k]]
+	(sp.m as StandardMaterial3D).albedo_color = col.lerp(Color.WHITE, 0.3)
+	var p: CPUParticles3D = sp.p
+	p.position = pos
+	p.restart()
+	# core flash
+	if _cores.size() < SPARK_POOL:
+		_cores.append(_make_core())
+		_core_i = _cores.size() - 1
+	else:
+		_core_i = (_core_i + 1) % SPARK_POOL
+	var c: Dictionary = _cores[_core_i]
+	if c.tw and (c.tw as Tween).is_valid():
+		(c.tw as Tween).kill()
+	var s: MeshInstance3D = c.n
+	var fm: StandardMaterial3D = c.m
+	fm.albedo_color = Color(col.r, col.g, col.b, 0.9)
 	s.position = pos
 	s.scale = Vector3.ONE * 0.15
-	add_child(s)
+	s.visible = true
 	var big := 0.9 if heavy else 0.5
 	var tw := create_tween()
+	c.tw = tw
 	tw.set_parallel(true)
 	tw.tween_property(s, "scale", Vector3.ONE * big, 0.12)
 	tw.tween_property(fm, "albedo_color:a", 0.0, 0.16)
-	tw.chain().tween_callback(s.queue_free)
+	tw.chain().tween_callback(s.hide)
 	if heavy or fx in ["palm", "roar", "lotus"]:
 		ring(pos, col, 1.4 if heavy else 0.8)
 	if fx == "slash":
@@ -192,19 +258,23 @@ func embers(pos: Vector3, col: Color) -> void:
 	_pin(mm)
 	q.material = mm
 	p.mesh = q
-	var curve := Curve.new()
-	curve.add_point(Vector2(0, 1))
-	curve.add_point(Vector2(1, 0))
-	p.scale_amount_curve = curve
+	p.scale_amount_curve = _curve()
 	p.position = pos
+	_no_shadow(p)
 	add_child(p)
 	get_tree().create_timer(1.6).timeout.connect(p.queue_free)
 
+static var _slash_mesh: BoxMesh
+static var _ring_mesh: TorusMesh
+static var _gring_mesh: TorusMesh
+
 func _slash_line(pos: Vector3, col: Color) -> void:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(1.4, 0.04, 0.02)
-	mi.mesh = bm
+	if _slash_mesh == null:
+		_slash_mesh = BoxMesh.new()
+		_slash_mesh.size = Vector3(1.4, 0.04, 0.02)
+	mi.mesh = _slash_mesh
+	_no_shadow(mi)
 	var m := _unshaded(Color(1, 1, 1, 0.95))
 	mi.material_override = m
 	mi.position = pos + Vector3(0, 0, 0.3)
@@ -219,12 +289,14 @@ func _slash_line(pos: Vector3, col: Color) -> void:
 
 func ring(pos: Vector3, col: Color, size := 1.0) -> void:
 	var mi := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.42
-	tm.outer_radius = 0.5
-	tm.rings = 20
-	tm.ring_segments = 4
-	mi.mesh = tm
+	if _ring_mesh == null:
+		_ring_mesh = TorusMesh.new()
+		_ring_mesh.inner_radius = 0.42
+		_ring_mesh.outer_radius = 0.5
+		_ring_mesh.rings = 20
+		_ring_mesh.ring_segments = 4
+	mi.mesh = _ring_mesh
+	_no_shadow(mi)
 	var m := _unshaded(Color(col.r, col.g, col.b, 0.45))
 	mi.material_override = m
 	mi.position = pos
@@ -240,12 +312,14 @@ func ring(pos: Vector3, col: Color, size := 1.0) -> void:
 
 func ground_ring(x: float, col: Color) -> void:
 	var mi := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.45
-	tm.outer_radius = 0.5
-	tm.rings = 24
-	tm.ring_segments = 4
-	mi.mesh = tm
+	if _gring_mesh == null:
+		_gring_mesh = TorusMesh.new()
+		_gring_mesh.inner_radius = 0.45
+		_gring_mesh.outer_radius = 0.5
+		_gring_mesh.rings = 24
+		_gring_mesh.ring_segments = 4
+	mi.mesh = _gring_mesh
+	_no_shadow(mi)
 	var m := _unshaded(Color(col.r, col.g, col.b, 0.9))
 	mi.material_override = m
 	mi.position = Vector3(x, 0.08, 0)
@@ -259,10 +333,10 @@ func ground_ring(x: float, col: Color) -> void:
 	if Gfx.high():
 		halo(Vector3(x, 0.6, 0.1), col, 1.8, 0.35)
 
-func dust(x: float) -> void:
+func _make_dust() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
-	p.emitting = true
+	p.emitting = false
 	p.amount = maxi(4, int(18 * Gfx.particles()))
 	p.lifetime = 0.6
 	p.explosiveness = 1.0
@@ -282,13 +356,20 @@ func dust(x: float) -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	q.material = _pin(m)
 	p.mesh = q
-	var sc := Curve.new()
-	sc.add_point(Vector2(0, 1))
-	sc.add_point(Vector2(1, 0))
-	p.scale_amount_curve = sc
-	p.position = Vector3(x, 0.1, 0)
+	p.scale_amount_curve = _curve()
+	_no_shadow(p)
 	add_child(p)
-	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+	return p
+
+func dust(x: float) -> void:
+	if _dusts.size() < DUST_POOL:
+		_dusts.append(_make_dust())
+		_dust_i = _dusts.size() - 1
+	else:
+		_dust_i = (_dust_i + 1) % DUST_POOL
+	var p: CPUParticles3D = _dusts[_dust_i]
+	p.position = Vector3(x, 0.1, 0)
+	p.restart()
 
 func number(pos: Vector3, amount: float, crit: bool, col := Color(1, 0.95, 0.8)) -> void:
 	var l := Label3D.new()

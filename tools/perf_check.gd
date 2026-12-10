@@ -71,5 +71,28 @@ func _init() -> void:
 	_check("Thường: not ultra", not Gfx.ultra() and Gfx.choice() == 1)
 	Gfx.set_level(-1)
 	_check("auto on desktop: Cao, not ultra", Gfx.choice() == 2)
+	# 1.11.0 split: gain (floor FPS / base FPS), hitch share, script ms
+	Gfx.set_level(1)
+	Gfx.reset_scale({})
+	Perf.begin_fight()
+	_feed(30, 6)   # 1 base window, 3 going down, 2 at the floor: same FPS everywhere
+	_check("no gain from a lower scale -> g_lt105", Perf.gain_bucket() == "g_lt105")
+	Gfx.reset_scale({})
+	Perf.begin_fight()
+	_feed(30, 4)
+	_feed(45, 2)
+	_check("floor 50% faster -> g_ge125", Perf.gain_bucket() == "g_ge125")
+	Perf.begin_fight()
+	_check("gain unknown without base windows", Perf.gain_bucket() == "")
+	_feed(60, 2)
+	_check("steady frames -> h0", Perf.hitch_bucket() == "h0")
+	for i in 20:
+		Perf.tick(0.1)   # 100 ms frames at a 60 FPS target
+	_check("20 hitches in ~260 frames -> h5", Perf.hitch_bucket() == "h5")
+	Perf.begin_fight()
+	Perf.work_us = 5000
+	Avatar.cost_us = 1000
+	Perf.tick(1.0 / 60)
+	_check("scr adds FightScene work and Avatar time", is_equal_approx(Perf.scr_ms(), 6.0) and Perf.work_us == 0)
 	print("perf_check: %d bad" % bad)
 	quit(1 if bad else 0)

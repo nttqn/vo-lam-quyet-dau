@@ -123,6 +123,8 @@ static var _in_fight := false
 ## full 3D arena with skinned fighters every frame, and a phone that heats up
 ## in the menus throttles in the next fight. Fights keep the level's cap.
 static func max_fps() -> int:
+	if Diag.on("uncap"):   # measuring: frame time without the cap
+		return 0
 	var lv := level()
 	if not _in_fight and OS.has_feature("mobile"):
 		return 60 if lv >= 2 else 30
@@ -225,9 +227,11 @@ static func prop_cap(name: String) -> int:
 ## samples the texture, which is most of the cost on a weak GPU. Called for
 ## every GeometryInstance3D that enters the tree (Game._lite_node), deferred
 ## so the builders have set their materials.
-static func lite_geometry(g: GeometryInstance3D) -> void:
-	if not is_instance_valid(g) or not lite() or Diag.on("no_vlit"):
+static func lite_geometry(n) -> void:
+	# untyped: a node freed before this deferred call came in as an error print
+	if not is_instance_valid(n) or not lite() or Diag.on("no_vlit"):
 		return
+	var g := n as GeometryInstance3D
 	_vertex_lit(g.material_override)
 	if g is MeshInstance3D:
 		var mi := g as MeshInstance3D

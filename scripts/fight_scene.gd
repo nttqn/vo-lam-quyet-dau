@@ -376,10 +376,12 @@ func _forfeit() -> void:
 	_finish(false, true)
 
 func _physics_process(_delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
 	for _i in (_speed if watching() else 1):
 		if paused or _done and _end_t > 2.5:
-			return
+			break
 		_tick_once()
+	Perf.work_us += Time.get_ticks_usec() - t0
 
 func _tick_once() -> void:
 	var inp: Dictionary
@@ -776,8 +778,14 @@ func _finish(won: bool, forfeit := false) -> void:
 		# the first fight, so the next perf step is aimed, not guessed
 		if (Perf.struggling or _first_fight) and Perf.fight_avg() > 0.0:
 			var fq0 := "fq_%s_l%d_" % [Gfx.gpu_family(), Gfx.choice()]
-			Funnel.device(fq0 + "cpu" + Perf.bucket(Perf.cpu_ms()))
+			# 1.11.0: rc/scr/hi/gain replace "cpu" (that one summed Godot's
+			# slowest-frame-of-the-second, so it mostly counted hitches)
+			Funnel.device(fq0 + "rc" + Perf.bucket(Perf.cpu_ms()))
+			Funnel.device(fq0 + "scr" + Perf.bucket(Perf.scr_ms()))
 			Funnel.device(fq0 + "gpu" + Perf.bucket(Perf.gpu_ms()))
+			Funnel.device(fq0 + Perf.hitch_bucket())
+			if Perf.gain_bucket() != "":
+				Funnel.device(fq0 + Perf.gain_bucket())
 	if watching():
 		Engine.time_scale = 1.0
 		# the same fight again, to the frame: same winner, same health left
@@ -823,6 +831,11 @@ func _finish(won: bool, forfeit := false) -> void:
 	finished.emit(res)
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_fight(delta)
+	Perf.work_us += Time.get_ticks_usec() - t0
+
+func _process_fight(delta: float) -> void:
 	var now_ms := Time.get_ticks_msec()
 	if _first_frame and now_ms - _frame_ms > 2000:
 		_interrupt()   # the app was frozen (screen off, call) without telling us
@@ -840,6 +853,8 @@ func _process(delta: float) -> void:
 		Perf.tick(delta)
 		if _first_fight and _fps_n == 1:
 			Funnel.device("f_go1")   # the duel is on screen and playable
+	else:
+		Perf.discard()
 	if _slowmo > 0:
 		_slowmo -= delta / maxf(0.1, Engine.time_scale)
 		Engine.time_scale = 0.3 if _slowmo > 0 else 1.0

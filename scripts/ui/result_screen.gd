@@ -233,7 +233,7 @@ func _ready() -> void:
 	if int(out.get("grit", 0)) > 0:
 		body.add_child(UI.label(L.f("Quyết Chí: lần tới đấu trận này, sinh lực, công và nội công +%d%%", Journey.grit_pct(int(out.grit))), 21, Color(1.0, 0.75, 0.35), UI.bold))
 	if out.mode == "stage" and not out.won and not out.get("nm", false) and int(out.get("grit", 0)) > 0 and int(out.grit) < Journey.GRIT_MAX and Journey.grit_ad_left(h) > 0:
-		var gp := mini(Journey.GRIT_MAX, int(out.grit) + Journey.GRIT_AD)
+		var gp := mini(Journey.GRIT_MAX, int(out.grit) + Journey.grit_ad_steps(int(out.r)))   # what the ad really gives
 		var gb := UI.gold_button(L.f("▶ Xem quảng cáo: Quyết Chí +%d%%, đấu lại ngay", Journey.grit_pct(gp)), func(): pass, 19)
 		gb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		gb.disabled = not Ads.is_ready()

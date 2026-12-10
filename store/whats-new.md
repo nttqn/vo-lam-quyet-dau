@@ -2,6 +2,34 @@
 
 Play: ≤ 500 ký tự mỗi ngôn ngữ. App Store: ô "What's New in This Version" của từng localization.
 
+## 1.11.0 (28) — Google Play + App Store
+
+Cùng một nội dung cho cả hai cửa hàng (không emoji, gạch đầu dòng •).
+
+**vi-VN / Vietnamese**
+• Trận đấu mượt hơn trên máy yếu: hiệu ứng tia lửa, bụi khi trúng đòn được dựng sẵn từ đầu trận, không còn khựng mỗi lần ra đòn.
+• Vùng 2 Trúc Lâm Thâm Xứ dễ thở hơn: Kha Ảnh và Trúc Lâm Lão Nhân yếu đi, mỗi lần thua cộng Quyết Chí gấp đôi như ở vùng đầu.
+• Sư Phụ Chỉ Điểm: thua trận khi Bế Quan đã tích từ 1 giờ sẽ có nút nhận ngay rồi đấu lại.
+• Nút quảng cáo Quyết Chí ghi đúng mức tăng thật.
+
+**en-US / English (U.S.)**
+• Smoother fights on low-end phones: hit sparks and dust are prepared when the fight starts, so blows no longer stutter.
+• Region 2, Deep Bamboo Forest, is gentler: Ke Ying and the Old Man of the Bamboo are weaker, and each loss adds double Resolve, as in the first region.
+• Master's Advice: after a loss with an hour or more of Secluded Training banked, claim it right there and fight again.
+• The Resolve ad button now shows the real bonus.
+
+**zh-TW / Chinese (Traditional)**
+• 低階手機戰鬥更流暢：打擊火花與塵土在開戰時預先建立，出招不再卡頓。
+• 第二區竹林深處更好過：柯影與竹林老人減弱，每次落敗的決志加成與第一區相同，加倍累積。
+• 師父指點：落敗時若閉關已累積 1 小時以上，可直接領取再戰。
+• 決志廣告按鈕顯示實際加成。
+
+**ko-KR / Korean**
+• 저사양 폰에서 전투가 더 부드러워졌습니다: 타격 불꽃과 먼지를 전투 시작 때 미리 준비해 공격할 때마다 끊기지 않습니다.
+• 2지역 죽림 심처가 쉬워졌습니다: 가영과 죽림 노인이 약해지고, 패배할 때마다 결의가 첫 지역처럼 두 배로 쌓입니다.
+• 사부의 가르침: 폐관 수련이 1시간 이상 쌓인 상태에서 패배하면 바로 받고 다시 싸울 수 있습니다.
+• 결의 광고 버튼에 실제 증가량이 표시됩니다.
+
 ## 1.10.0 (27) — App Store
 
 Riêng App Store: iOS chưa phát hành 1.9.0 (bị từ chối 6/12), nên bản này gộp cả nội dung 1.9.0. Google Play dùng mục 1.10.0 bên dưới.

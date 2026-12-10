@@ -213,6 +213,7 @@ static func _stage_done(r: int, s: int, res: Dictionary) -> void:
 			out.unlock = Journey.REGIONS[r + 1].name
 	else:
 		h.losses = int(h.losses) + 1
+		Journey.count_loss(h, r, s)
 		# consolation: a little experience so the player always progresses
 		# (half a win's worth in region 0, where a loss most often ends the game)
 		# giving up in the first seconds is not a loss to learn from

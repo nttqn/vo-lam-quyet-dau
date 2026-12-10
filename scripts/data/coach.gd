@@ -89,6 +89,9 @@ static func grow(h: Dictionary) -> Array:
 		if g is Dictionary and not g.is_empty() and int(g.get("plus", 0)) < 8 \
 				and Items.iron_cost(g) <= Mats.count(h, "iron") and Items.upgrade_cost(g) <= int(h.gold):
 			return ["gear", "Cường hóa trang bị", "Đủ vàng và Huyền Thiết để cường hóa."]
+	# 1.11.0: Bế Quan has banked an hour or more: free experience, one tap away
+	if BeQuan.unlocked(h) and BeQuan.hours(h) >= 1.0:
+		return ["bequan", "Nhận Bế Quan", L.f("Bế Quan đã tích %s tu luyện: nhận kinh nghiệm rồi đấu lại.", BeQuan.span_text(BeQuan.hours(h)))]
 	if Unlock.open(h, "dungeon") and Dungeon.left(h) > 0:
 		return ["dungeon", "Vào Phó Bản", L.f("Phó Bản còn %d lượt: kiếm Huyền Thiết để cường hóa.", Dungeon.left(h))]
 	if not Unlock.open(h, "arena"):
@@ -103,4 +106,10 @@ static func go(id: String) -> void:
 		"skill": Game.goto(SkillScreen.new())
 		"dungeon": Game.goto(DungeonScreen.new())
 		"train": Flow.start_training()
+		"bequan":   # the panel over the result screen: collect, then "Đấu lại" is right there
+			var cur = Game._current
+			if cur is Screen and (cur as Screen).ui != null:
+				(cur as Screen).ui.add_child(BeQuanPanel.new())
+			else:
+				Game.goto(HubScreen.new())
 		_: Flow.start_arena(0)

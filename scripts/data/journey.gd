@@ -205,19 +205,27 @@ static func stage_ai(r: int, s: int) -> float:
 	if r <= 3:
 		# 1.6.0: regions 2-4 used to jump from 0.27 (first boss) to 0.33-0.53, and
 		# 58% of the players who reached region 2 never saw its end
-		return [0.0, 0.18, 0.26, 0.34][r] + s * 0.02 + (0.04 if s == 5 else 0.0)
+		return [0.0, 0.18, 0.26, 0.34][r] + s * 0.02 + (0.04 if s == 5 else 0.0) + float(AI_ADJ.get(stage_id(r, s), 0.0))
 	return clampf(0.22 + r * 0.11 + s * 0.025 + (0.08 if s == 5 else 0.0), 0.0, 0.98)
+
+## 1.11.0: region 2 kept only 34% of the 1.7.0+ heroes who finished region 1
+## (r1s6 422 -> r2s6 144). stage_check at hero AI 0.25 had Kha Ảnh (a kiting
+## Đường Môn) at 41-87% and the region boss at 50-79%.
+const AI_ADJ := {"1_3": -0.06, "1_5": -0.04}
+## Lower AI did not help against Kha Ảnh (the kiting comes with any AI level):
+## his stats are cut instead.
+const EASE_STAGE := {"1_3": 0.86}
 
 ## Foe stats (hp, atk, def, qi) are multiplied by this in the early regions: a
 ## hero wearing only story gear has to be able to walk through them (tool:
 ## stage_check --wall). From region 5 on the player has met the forge.
 const EASE := [1.0, 0.88, 0.83, 0.80, 0.92]
-const EASE_BOSS := [1.0, 0.92, 0.88, 0.83, 1.0]      # on top, region bosses (they carry extra gear and HP)
+const EASE_BOSS := [1.0, 0.86, 0.88, 0.83, 1.0]      # on top, region bosses (they carry extra gear and HP)
 
 static func ease_of(r: int, s: int) -> float:
 	if r < 1 or r >= EASE.size():
 		return 1.0
-	return EASE[r] * (EASE_BOSS[r] if s == 5 else 1.0)
+	return EASE[r] * (EASE_BOSS[r] if s == 5 else 1.0) * float(EASE_STAGE.get(stage_id(r, s), 1.0))
 
 ## Quyết Chí: losing the same story duel in a row makes the hero stronger there
 ## (+GRIT_STEP hp / atk / qi per loss, up to GRIT_MAX losses) until it is won.
@@ -238,9 +246,30 @@ static func grit_pct(n: int) -> int:
 	return int(round(n * GRIT_STEP * 100.0))
 
 ## 1.8.1: region 1 counts every loss twice (+12%), the funnel lost a quarter of
-## the new players on each of its first duels.
+## the new players on each of its first duels. 1.11.0: region 2 too.
 static func grit_lost(h: Dictionary, r: int, s: int) -> void:
-	h.grit = {"id": stage_id(r, s), "n": mini(GRIT_MAX, grit(h, r, s) + (2 if r == 0 else 1))}
+	h.grit = {"id": stage_id(r, s), "n": mini(GRIT_MAX, grit(h, r, s) + loss_steps(r))}
+
+static func loss_steps(r: int) -> int:
+	return 2 if r <= 1 else 1
+
+## Steps one Quyết Chí ad adds in region r (GRIT_AD losses, each loss_steps).
+static func grit_ad_steps(r: int) -> int:
+	return GRIT_AD * loss_steps(r)
+
+## Story losses per duel in the first regions, h.sl = {"r_s": n}: the funnel
+## tells which duel players get stuck on, not only where they stop.
+const LOSS_REGIONS := 3
+
+static func count_loss(h: Dictionary, r: int, s: int) -> void:
+	if r >= LOSS_REGIONS:
+		return
+	var sl = h.get("sl", {})
+	if not sl is Dictionary:
+		sl = {}
+	var id := stage_id(r, s)
+	sl[id] = int(sl.get(id, 0)) + 1
+	h.sl = sl
 
 ## Ad tries left today. h.grit_ad = {day, n}
 static func grit_ad_left(h: Dictionary) -> int:

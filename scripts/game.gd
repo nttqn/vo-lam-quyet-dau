@@ -325,6 +325,13 @@ func _touch_scroll(n: Node) -> void:
 		p = p.get_parent()
 
 
+var _probe: Node
+
 func _memlog() -> void:
 	var vp := get_tree().root.get_viewport_rid()
-	print("MEM godot_static=%.1fMB objs=%d tex=%.1fMB fps=%d draws=%d prims=%d gpu=%.2fms rcpu=%.2fms proc=%.1fms" % [OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.viewport_get_measured_render_time_gpu(vp), RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+	if _probe == null:
+		_probe = load("res://scripts/render/frame_probe.gd").new()
+		add_child(_probe)
+	else:
+		print(_probe.report())
+	print("MEM godot_static=%.1fMB objs=%d tex=%.1fMB fps=%d draws=%d prims=%d gpu=%.2fms rcpu=%.2fms proc_max1s=%.1fms" % [OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.viewport_get_measured_render_time_gpu(vp), RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])

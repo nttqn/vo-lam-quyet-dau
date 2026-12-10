@@ -34,15 +34,33 @@ static var test := false         # tools/perf_check.gd: run on desktop too
 static func on() -> bool:
 	return test or (OS.has_feature("mobile") and not Diag.on("no_perf"))
 
-## 1.8.1 frame-time split over the whole fight, summed per live frame:
-## CPU = scripts + physics + render setup and submit; GPU = the measured
-## render time (0 where the driver cannot time it).
-static var _cpu := 0.0
+## Frame-time split over the whole fight, summed per live frame.
+## 1.8.1 summed Performance.TIME_PROCESS, but Godot reports the SLOWEST frame
+## of the last second there, not this frame: "cpu ge40" was mostly hitches.
+## 1.11.0 measures each part per frame instead:
+##   scr = fight scripts (FightScene ticks + events + Fx, Avatar animation),
+##   rc  = render setup + submit on the CPU, gpu = measured GPU time (0 where
+##   the driver cannot time it, i.e. GLES3 phones),
+##   hitch = share of frames longer than 2.5 frame budgets,
+##   gain = FPS at the floor scale / FPS at the level's base scale: ~1 means
+##   lowering the resolution did not help (not fill-bound).
+static var _cpu := 0.0    # rc
 static var _gpu := 0.0
+static var _scr := 0.0
+static var _hitch := 0
+static var work_us := 0   # FightScene adds its own script time here
+static var _base_fps := []   # window FPS at the base scale / at the floor
+static var _floor_fps := []
 
 static func begin_fight() -> void:
 	_cpu = 0.0
 	_gpu = 0.0
+	_scr = 0.0
+	_hitch = 0
+	work_us = 0
+	Avatar.cost_us = 0
+	_base_fps = []
+	_floor_fps = []
 	if on():
 		var tree := Engine.get_main_loop() as SceneTree
 		if tree:
@@ -60,9 +78,33 @@ static func begin_fight() -> void:
 static func fight_avg() -> float:
 	return _fn / _ft if _ft > 5.0 else 0.0
 
-## Average CPU / GPU milliseconds per live frame of the last fight.
+## Average milliseconds per live frame of the last fight: render CPU, GPU,
+## fight scripts.
 static func cpu_ms() -> float:
 	return _cpu / _fn if _fn > 0 else 0.0
+
+static func scr_ms() -> float:
+	return _scr / _fn if _fn > 0 else 0.0
+
+## Funnel bucket for the hitch share: h0 (<1%), h1 (<5%), h5 (<15%), h15.
+static func hitch_bucket() -> String:
+	if _fn <= 0:
+		return "na"
+	var r := float(_hitch) / _fn
+	return "h0" if r < 0.01 else ("h1" if r < 0.05 else ("h5" if r < 0.15 else "h15"))
+
+## Funnel bucket for gain ("" = never ran at both the base scale and the floor).
+static func gain_bucket() -> String:
+	if _base_fps.is_empty() or _floor_fps.is_empty():
+		return ""
+	var g := _avg(_floor_fps) / maxf(1.0, _avg(_base_fps))
+	return "g_lt105" if g < 1.05 else ("g_lt125" if g < 1.25 else "g_ge125")
+
+static func _avg(a: Array) -> float:
+	var t := 0.0
+	for v in a:
+		t += float(v)
+	return t / maxf(1, a.size())
 
 static func gpu_ms() -> float:
 	return _gpu / _fn if _fn > 0 else 0.0
@@ -81,17 +123,27 @@ static func ran_well() -> bool:
 	var a := fight_avg()
 	return a > 0.0 and a >= Gfx.fight_fps() * 0.85 and not struggling
 
+## A frame that is not a live fight frame: its script time is not counted.
+static func discard() -> void:
+	work_us = 0
+	Avatar.cost_us = 0
+
 ## One live frame (FIGHT phase, not paused, normal speed).
 static func tick(delta: float) -> void:
+	if delta > 2.5 / Gfx.fight_fps():
+		_hitch += 1
 	delta = minf(delta, 0.25)   # one hitch is not a slow phone
 	_ft += delta
 	_fn += 1
+	_scr += (work_us + Avatar.cost_us) / 1000.0
+	work_us = 0
+	Avatar.cost_us = 0
 	if not on():
 		return
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree:
 		var vp := tree.root.get_viewport_rid()
-		_cpu += (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0 			+ RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(vp)
+		_cpu += RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(vp)
 		_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 	_t += delta
 	_n += 1
@@ -105,6 +157,10 @@ static func tick(delta: float) -> void:
 	var slow := fps < (26.0 if target <= 30.0 else 40.0)
 	var smooth := fps >= target * 0.93
 	var s := Gfx.render_scale()
+	if s >= Gfx.base_scale() - 0.01:
+		_base_fps.append(fps)
+	elif s <= Gfx.min_scale() + 0.01:
+		_floor_fps.append(fps)
 	if slow:
 		_good = 0
 		if _since_up <= 2:

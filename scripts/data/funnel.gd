@@ -77,7 +77,18 @@ static func reached(h: Dictionary) -> Array:
 		if fights >= 10: out.append("g_fight10")
 		for s in 6:
 			if stars.has(Journey.stage_id(0, s)): out.append("g_r1s%d" % (s + 1))
-		if stars.has(Journey.stage_id(1, 5)): out.append("g_r2s6")
+		# 1.11.0: every duel of region 2 and the first of region 3, and the
+		# duels lost 2+ / 4+ times (h.sl) in regions 1-3
+		for s in 6:
+			if stars.has(Journey.stage_id(1, s)): out.append("g_r2s%d" % (s + 1))
+		if stars.has(Journey.stage_id(2, 0)): out.append("g_r3s1")
+		var sl = h.get("sl", {})
+		if sl is Dictionary:
+			for id in sl:
+				var p := str(id).split("_")
+				if p.size() == 2:
+					for k in [2, 4]:
+						if int(sl[id]) >= k: out.append("g_l%d_r%ds%d" % [k, int(p[0]) + 1, int(p[1]) + 1])
 		for lv in [2, 4, 10, 14]:
 			if int(h.level) >= lv: out.append("g_lv%d" % lv)
 		for id in h.get("opened", []):

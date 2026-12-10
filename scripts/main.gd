@@ -156,6 +156,9 @@ func _ready() -> void:
 	if "--bqtest" in args:
 		_bq_test()
 		return
+	if "--r2test" in args:
+		_r2_test()
+		return
 	if "--unlocktest" in args:
 		_unlock_test()
 		return
@@ -404,6 +407,13 @@ func _demo_screen(screen: String, args: PackedStringArray) -> void:
 		"lost":    # Sư Phụ Chỉ Điểm + Quyết Chí
 			Game.hero.free_pts = int(_arg(args, "--pts=", "8"))
 			Game.hero.grit = {"id": "1_3", "n": 2}
+			if "--bqh=" in " ".join(args):   # 1.11.0: the coach sends to Bế Quan (use with --pts=0)
+				Game.hero.opened = Unlock.LIST.keys().filter(func(id): return Unlock.level(id) <= int(Game.hero.level))
+				Game.hero.bq = {"t": GameClock.now() - float(_arg(args, "--bqh=", "0")) * 3600.0, "n": 0}
+				Game.hero.skill_pts = 0
+				Game.hero.bag = []
+				if "--bqpanel" in args:
+					(func(): Coach.go("bequan")).call_deferred()
 			Game.goto(ResultScreen.new({"mode": "stage", "r": 1, "s": 3, "won": false, "grit": 2, "levels": 0,
 				"rewards": {"exp": 33, "gold": 0, "jade": 0},
 				"res": {"max_combo": 2, "seconds": 61, "skills": 1, "esect": "duong_mon", "pw": [520, 690],
@@ -872,11 +882,16 @@ func _unlock_test() -> void:
 	Journey.grit_ad(h, 0, 3)
 	# 1.8.1: region 1 counts each loss twice (1 loss + 2-step ad = 2 + 4, capped at 5)
 	ok = c.call("ad adds 2 steps", Journey.grit(h, 0, 3) == 5 and Journey.grit_ad_left(h) == 2) and ok
+	# 1.11.0: region 2 counts twice too; region 3 is where one loss = one step
 	Journey.grit_lost(h, 1, 3)
 	Journey.grit_ad(h, 1, 3)
-	ok = c.call("ad adds 2 steps (region 2)", Journey.grit(h, 1, 3) == 3) and ok
+	ok = c.call("ad adds 4 steps (region 2)", Journey.grit(h, 1, 3) == 5) and ok
+	Journey.grit_lost(h, 2, 3)
+	Journey.grit_ad(h, 2, 3)
+	ok = c.call("ad adds 2 steps (region 3)", Journey.grit(h, 2, 3) == 3) and ok
 	for k in 5:
 		Journey.grit_ad(h, 0, 3)
+	ok = c.call("label = what the ad gives", Journey.grit_ad_steps(0) == 4 and Journey.grit_ad_steps(2) == 2) and ok
 	ok = c.call("capped", Journey.grit(h, 0, 3) == Journey.GRIT_MAX and Journey.grit_ad_left(h) == 0) and ok
 	print("UNLOCKTEST ", "ALL PASS" if ok else "FAILED")
 	get_tree().quit(0 if ok else 1)
@@ -972,6 +987,51 @@ func _bq_test() -> void:
 	h.bq.t = now - 11.8 * 3600.0
 	ok.call(Notify.bq_delay(h) == 0, "no reminder within 30 min")
 	print("BQTEST " + ("OK" if fails.is_empty() else "FAIL " + str(fails)))
+	get_tree().quit()
+
+## -- --r2test: 1.11.0 region-2 easing, loss counts and their funnel steps,
+## the coach sending to Bế Quan.
+func _r2_test() -> void:
+	var fails := []
+	var ok := func(cond: bool, what: String):
+		if not cond:
+			fails.append(what)
+	var h := Hero.create("Thử", "vo_dang")
+	h.gen = 17
+	Game.hero = h
+	for s in 6:
+		h.stars[Journey.stage_id(0, s)] = 2
+	h.stars["1_0"] = 2
+	h.stars["1_1"] = 1
+	for i in 4:
+		Journey.count_loss(h, 1, 3)
+	Journey.count_loss(h, 0, 2)
+	Journey.count_loss(h, 0, 2)
+	Journey.count_loss(h, 5, 2)
+	ok.call(int(h.sl.get("1_3", 0)) == 4 and int(h.sl.get("0_2", 0)) == 2 and not h.sl.has("5_2"), "loss counts %s" % str(h.sl))
+	var got := Funnel.reached(h)
+	for st in ["g_r2s1", "g_r2s2", "g_l2_r2s4", "g_l4_r2s4", "g_l2_r1s3"]:
+		ok.call(st in got, st + " reached")
+	for st in ["g_r2s3", "g_r3s1", "g_l4_r1s3", "g_l2_r6s3"]:
+		ok.call(not st in got, st + " not reached")
+	Journey.grit_lost(h, 1, 3)
+	ok.call(Journey.grit(h, 1, 3) == 2, "region 2 loss counts twice for Quyết Chí")
+	Journey.grit_lost(h, 2, 0)
+	ok.call(Journey.grit(h, 2, 0) == 1, "region 3 loss counts once")
+	ok.call(Journey.stage_ai(1, 3) < Journey.stage_ai(1, 2), "Kha Ảnh AI below the duel before")
+	ok.call(is_equal_approx(Journey.ease_of(1, 3), Journey.EASE[1] * 0.86), "Kha Ảnh stats eased")
+	ok.call(is_equal_approx(Journey.ease_of(1, 5), Journey.EASE[1] * 0.86), "region 2 boss eased")
+	ok.call(is_equal_approx(Journey.ease_of(2, 5), Journey.EASE[2] * Journey.EASE_BOSS[2]), "region 3 boss unchanged")
+	h.level = 12
+	h.free_pts = 0
+	h.skill_pts = 0
+	h.bag = []
+	h.opened = ["bequan"]
+	h.bq = {"t": GameClock.now() - 3 * 3600.0, "n": 0}
+	ok.call(str(Coach.grow(h)[0]) == "bequan", "coach: Bế Quan with 3 h banked (got %s)" % str(Coach.grow(h)[0]))
+	h.bq = {"t": GameClock.now() - 0.5 * 3600.0, "n": 0}
+	ok.call(str(Coach.grow(h)[0]) != "bequan", "coach: not for half an hour")
+	print("R2TEST " + ("OK" if fails.is_empty() else "FAIL " + str(fails)))
 	get_tree().quit()
 
 ## -- --lbtest: Lệnh Bài seasons, points, claims, purchase, rollover; Tỉ Võ place bands.

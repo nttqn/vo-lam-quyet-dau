@@ -11,6 +11,9 @@ const BASE_DIR := "res://assets/models/base/"
 const HEAD_BONES := ["Head", "neck_01"]
 
 static var _head_cache := {}
+## Microseconds spent in pose() + finish() by every fighter since the last read
+## (Perf: the funnel splits frame CPU into animation and the rest).
+static var cost_us := 0
 static var _lib1: AnimationLibrary
 static var _lib2: AnimationLibrary
 static var _lib3: AnimationLibrary
@@ -748,6 +751,7 @@ func flash(amount := 1.0) -> void:
 
 ## Show clip at time t (seconds). blend > 0 cross-fades when the clip changes.
 func pose(clip: String, t: float, blend := 0.12) -> void:
+	var t0 := Time.get_ticks_usec()
 	if clip != _clip:
 		if _clip != "" and blend > 0.0:
 			_snapshot()
@@ -764,6 +768,7 @@ func pose(clip: String, t: float, blend := 0.12) -> void:
 		else:
 			t = clampf(t, 0.0, a.length)
 	ap.seek(t, true)
+	cost_us += Time.get_ticks_usec() - t0
 
 func _apply_layer() -> void:
 	var la := ap.get_animation(layer.clip)
@@ -792,6 +797,7 @@ func _snapshot() -> void:
 func finish(delta: float) -> void:
 	if Diag.on("freeze_bodies"):
 		return
+	var t0 := Time.get_ticks_usec()
 	if _blend_dur > 0.0 and _blend_t < _blend_dur and not _snap.is_empty():
 		_blend_t += delta
 		var k := clampf(_blend_t / _blend_dur, 0.0, 1.0)
@@ -828,6 +834,7 @@ func finish(delta: float) -> void:
 		if not m.emission_enabled:
 			m.emission_enabled = true
 		m.emission = Color(1, 0.95, 0.85) * (_flash * 0.7)
+	cost_us += Time.get_ticks_usec() - t0
 
 func _skin_mat(src: StandardMaterial3D, lip_amt: float, lip_rect: Vector4) -> ShaderMaterial:
 	var sm := ShaderMaterial.new()
