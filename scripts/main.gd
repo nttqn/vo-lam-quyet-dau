@@ -29,6 +29,7 @@ func _ready() -> void:
 			Gfx.apply(get_tree())
 		if a.begins_with("--screen="): screen = a.substr(9)
 		if a.begins_with("--wb="): WBoss.test_pick = int(a.substr(5))
+		if a == "--npcmodel": Npc.test_faction = true
 		if a.begins_with("--lang="): L.use(a.substr(7))   # not saved
 	for a in args:
 		if a.begins_with("--facetest"):
@@ -149,6 +150,9 @@ func _ready() -> void:
 		return
 	if "--clocktest" in args:
 		_clock_test()
+		return
+	if "--c12test" in args:
+		_c12_test()
 		return
 	if "--lbtest" in args:
 		_lb_test()
@@ -1317,3 +1321,74 @@ func _arg(args: PackedStringArray, key: String, default := "") -> String:
 		if a.begins_with(key):
 			return a.substr(key.length())
 	return default
+
+## -- --c12test: 1.12.0 content: season-2 outfits, faction models, 4th World Boss.
+func _c12_test() -> void:
+	var fails := []
+	var ok := func(cond: bool, what: String):
+		if not cond:
+			fails.append(what)
+	GameClock.reset()
+	GameClock.device_override = Time.get_unix_time_from_datetime_string("2026-12-20T05:00:00")
+	for sid in Sects.IDS:
+		ok.call(Outfits.of(sid).size() == 2 and int(Outfits.of(sid)[1].lb) == 2, "two outfits " + sid)
+		var s1 := Outfits.for_season(sid, 1)
+		ok.call(s1.is_empty() or int(s1.lb) == 1, "season 1 outfit " + sid)
+		# season 2: its own outfit once the model is in, else season 1's
+		var s2 := Outfits.for_season(sid, 2)
+		var own2 := Outfits.available(sid, str(Outfits.of(sid)[1].id))
+		ok.call(s2.is_empty() or int(s2.lb) == (2 if own2 else 1), "season 2 outfit " + sid)
+		ok.call(Outfits.in_shop(Outfits.of(sid)[0]) and not Outfits.in_shop(Outfits.of(sid)[1]), "shop in season 1 " + sid)
+	GameClock.device_override = Time.get_unix_time_from_datetime_string("2027-01-10T05:00:00")
+	ok.call(not Outfits.in_shop(Outfits.of("vo_dang")[1]), "season-2 outfit pass-only in season 2")
+	GameClock.device_override = Time.get_unix_time_from_datetime_string("2027-02-02T05:00:00")
+	ok.call(Outfits.in_shop(Outfits.of("vo_dang")[1]), "season-2 outfit in shop from season 3")
+	# Path7 never hands out a pass-only outfit
+	GameClock.device_override = Time.get_unix_time_from_datetime_string("2027-01-10T05:00:00")
+	var h := Hero.create("Test", "thieu_lam")
+	h.outfits = ["KimCang"]
+	ok.call(Path7._outfit(h).is_empty(), "path7 skips pass-only")
+	# rollover pays the OLD season's outfit
+	Game.hero = h
+	Hero.add_exp(h, 4000)
+	h.outfits = []
+	h.lb = {"s": 1, "xp": LenhBai.TIERS * LenhBai.TIER_XP, "got": [], "pg": [], "paid": true, "carry": "", "top": []}
+	LenhBai.ensure(h)
+	var want1 := str(Outfits.for_season("thieu_lam", 1).get("id", ""))
+	ok.call(want1 == "" or Array(h.outfits) == [want1], "rollover gives season 1 outfit: %s" % str(h.outfits))
+	# World Boss rotation: 1.11 order up to ROT4_START, then 4 starting with the new one
+	var old := func(d: String) -> String:
+		var di := WBoss.day_index(d) - WBoss.day_index(WBoss.ROT_START)
+		return str(WBoss.LIST[posmod(di + 2, 3)].id)
+	for d in ["2026-12-07", "2026-12-08", "2026-12-15", "2026-12-20"]:
+		ok.call(str(WBoss.rotation(d).id) == old.call(d), "old rotation " + d)
+	ok.call(str(WBoss.rotation("2026-12-21").id) == "tuy_han", "new boss first")
+	var seen := {}
+	for i in 4:
+		var dd := Time.get_date_string_from_unix_time(Time.get_unix_time_from_datetime_string("2026-12-21T12:00:00") + i * 86400)
+		seen[str(WBoss.rotation(dd).id)] = true
+		ok.call(WBoss.collection(dd).begins_with("wb_" + dd.replace("-", "")), "collection " + dd)
+	ok.call(seen.size() == 4, "four bosses in four days")
+	var bs := WBoss.side(h, WBoss.LIST[3])
+	ok.call(str(bs.sect) == "cai_bang" and Avatar.model_path(str(bs.look.model)) != "", "boss 4 side")
+	# faction models: off for bosses / Nga Mi, falls back without the file
+	ok.call(Npc.faction_model("vo_dang", "bandit", true, 1) == "" and Npc.faction_model("nga_mi", "bandit", false, 1) == "", "faction model rules")
+	var share := 0
+	for i in 200:
+		if Npc.faction_pick(1000 + i):
+			share += 1
+	ok.call(share > 90 and share < 150, "faction share %d/200" % share)
+	for r in Journey.REGIONS.size():
+		for s in 6:
+			var e := Journey.stage_side(r, s)
+			ok.call(Avatar.model_path(str(e.look.get("model", ""))) != "", "story foe model %d_%d" % [r, s])
+		var foes: Array = Journey.REGIONS[r].foes
+		var n := 0
+		for s in 5:
+			if not bool(Sects.get_sect(str(foes[s][2])).look.get("female", false)) and Npc.faction_pick(1000 + r * 10 + s):
+				n += 1
+		print("region %d (%s): %d/5 foes in faction clothes" % [r, Journey.REGIONS[r].faction, n])
+	GameClock.reset()
+	print("C12TEST ", "OK" if fails.is_empty() else "FAIL " + ", ".join(fails))
+	get_tree().quit()
+

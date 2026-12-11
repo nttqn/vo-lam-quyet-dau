@@ -170,7 +170,7 @@ static func weapon_tier(h: Dictionary) -> int:
 
 static func _outfit(h: Dictionary) -> Dictionary:
 	for o in Outfits.of(str(h.sect)):
-		if Outfits.available(str(h.sect), str(o.id)) and not Outfits.owned(h, str(o.id)):
+		if Outfits.in_shop(o) and Outfits.available(str(h.sect), str(o.id)) and not Outfits.owned(h, str(o.id)):
 			return o
 	return {}
 

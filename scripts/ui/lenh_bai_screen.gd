@@ -73,7 +73,12 @@ func _build() -> void:
 	bar.add_theme_stylebox_override("background", bg)
 	hv.add_child(bar)
 	var pts := L.t("Đã đạt bậc cao nhất!") if t >= LenhBai.TIERS else L.f("Điểm bậc này %d/%d", [LenhBai.xp_in_tier(h), LenhBai.TIER_XP])
-	hv.add_child(UI.label(L.f("%s  ·  còn %d ngày", [pts, LenhBai.days_left()]), 17, Color(0.85, 0.82, 0.75)))
+	var top := UI.hbox(14)
+	hv.add_child(top)
+	top.add_child(UI.label(L.f("%s  ·  còn %d ngày", [pts, LenhBai.days_left()]), 17, Color(0.85, 0.82, 0.75)))
+	var so := Outfits.for_season(str(h.sect), LenhBai.season())
+	if not so.is_empty():
+		top.add_child(UI.label(L.f("Bậc %d Hào Kiệt: Y Phục %s", [LenhBai.TIERS, L.t(str(so.name))]), 17, UI.GOLD, UI.bold))
 	var how := UI.label(L.f("Nhận điểm: mỗi điểm Công Trạng từ mọi trận (tối đa %d/ngày), mỗi nhiệm vụ ngày +%d, rương nhiệm vụ +%d. Hết mùa, phần thưởng đã đạt mà chưa nhận được gửi thẳng vào túi.", [MonPhai.DAY_CAP, LenhBai.MISSION, LenhBai.CHEST]), 15, Color(0.75, 0.72, 0.66))
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hv.add_child(how)

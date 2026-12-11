@@ -1,6 +1,6 @@
 # Prompt tạo Boss Thế Giới (ChatGPT) → Meshy Pro
 
-Game dùng **3 boss** luân phiên mỗi ngày (từ 1.8.1): Đồng Giáp La Hán, Băng Phách Kiếm Quân, Vạn Độc Diêm Quân.
+Game dùng **4 boss** luân phiên mỗi ngày (boss thứ 4 từ 1.12.0, xoay 4 từ 21/12): Đồng Giáp La Hán, Băng Phách Kiếm Quân, Vạn Độc Diêm Quân, Túy Hán Cái Vương.
 
 Boss trong game được **phóng to 1,6 lần bằng code** và có hào quang màu riêng, nên
 model cứ làm cao bình thường (~1,7 m khi Áp rig). Thứ làm boss "mới lạ" là
@@ -26,6 +26,7 @@ Vũ khí (côn, kiếm, song đao, ám khí) do game tự gắn vào tay — **m
 | Đồng Giáp La Hán | `Boss_DongGiap.fbx` | Thiếu Lâm (côn) |
 | Băng Phách Kiếm Quân | `Boss_BangPhach.fbx` | Võ Đang (kiếm) |
 | Vạn Độc Diêm Quân | `Boss_VanDoc.fbx` | Đường Môn (song đao + ám khí) |
+| Túy Hán Cái Vương | `Boss_TuyHan.fbx` | Cái Bang (chưởng, tay không) |
 
 ## Lưu ý để rig không lỗi
 - **Phải là dáng người** (2 tay, 2 chân, 1 đầu). KHÔNG đuôi, KHÔNG cánh, KHÔNG tay thứ 3 —
@@ -61,4 +62,9 @@ A frozen ancient sword lord: tall armored warrior encased in jagged pale-blue ic
 **Vạn Độc Diêm Quân** — `Boss_VanDoc.fbx` (đính kèm ảnh **Đường Môn** đã làm thay cho ảnh Thiếu Lâm)
 ```
 An ancient poison master of the Tang clan grown into a monster: tall, lean but muscular giant with sickly pale jade-green skin and dark green veins, glowing poison-green eyes, a bone-white demon half-mask with carved fangs covering the mouth and nose, short spiky black hair tied in a tight topknot. Tight dark purple leather armor with a bandolier of small glowing green glass poison vials strapped flat across the chest, snake-scale shoulder plates hugging the shoulders, forearm bracers lined with small flat throwing-knife sheaths, glowing green poison cracks running down the arms, a short dark tasset skirt over black wrapped trousers tucked into dark armored boots.
+```
+
+**Túy Hán Cái Vương** — `Boss_TuyHan.fbx` (đính kèm ảnh **Cái Bang** đã làm thay cho ảnh Thiếu Lâm)
+```
+A renegade elder of the Beggar Sect grown into a drunken giant: huge barrel-chested old man with a big round belly, thick muscular arms with rolled-up sleeves, flushed red cheeks and nose, wild grey-white hair tied back with a frayed red cloth strip, short thick grey beard, half-closed fierce eyes. Ragged dark brown and faded red patched sleeveless jacket with big visible stitched patches, thick rope belt with a large cracked red-lacquer wine gourd tied tight at the hip, a second small gourd strapped flat on the back, worn leather wrist wraps, knee-length patched trousers, bare calves with cloth leg wraps, straw sandals on big bare feet.
 ```

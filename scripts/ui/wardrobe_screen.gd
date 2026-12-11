@@ -44,7 +44,7 @@ func _build() -> void:
 	var wear := str(h.get("outfit", ""))
 	_list.add_child(_row("", "Y phục bản môn", "Trang phục môn phái.", 0, true, wear == ""))
 	for o in Outfits.of(h.sect):
-		_list.add_child(_row(o.id, o.name, o.desc, int(o.price), Outfits.available(h.sect, o.id), wear == o.id))
+		_list.add_child(_row(o.id, o.name, o.desc, int(o.price), Outfits.available(h.sect, o.id), wear == o.id, 0 if Outfits.in_shop(o) else int(o.lb)))
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.add_child(sp)
@@ -52,7 +52,8 @@ func _build() -> void:
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_list.add_child(n)
 
-func _row(id: String, nm: String, desc: String, price: int, ready: bool, worn: bool) -> Control:
+## pass_s > 0: only Hào Kiệt tier 30 of Lệnh Bài season pass_s gives it for now.
+func _row(id: String, nm: String, desc: String, price: int, ready: bool, worn: bool, pass_s := 0) -> Control:
 	var h := Game.hero
 	var p := UI.panel(Color(0.1, 0.07, 0.08, 0.95), UI.GOLD if id == _preview else UI.GOLD_D)
 	var row := UI.hbox(10)
@@ -76,6 +77,11 @@ func _row(id: String, nm: String, desc: String, price: int, ready: bool, worn: b
 		var b := UI.gold_button("Mặc", func(): _wear(id), 18, 90)
 		b.disabled = worn
 		row.add_child(b)
+	elif pass_s > 0:
+		var l := UI.label(L.f("Lệnh Bài\nMùa %d", pass_s), 17, UI.GOLD, UI.bold)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size.x = 120
+		row.add_child(l)
 	else:
 		var b := UI.gold_button(L.f("%d Ngọc", price), func(): _buy(id, price), 18, 120)
 		b.disabled = int(h.jade) < price

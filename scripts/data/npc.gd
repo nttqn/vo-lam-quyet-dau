@@ -31,10 +31,44 @@ static func side(sect_id: String, level: int, name: String, ai: float, faction :
 		sk.append(null)
 	var nlook := Appearance.apply(Looks.npc(sect_id, faction, rng), random_look(sect_id, rng, faction))
 	nlook["wtier"] = clampi(1 + int((level - 1) / 5.5), 1, 7)
+	var fm := faction_model(sect_id, faction, boss, rng.seed)
+	if fm != "" and nlook.has("model"):
+		nlook["model"] = fm
 	return {
 		"sect": sect_id, "name": name, "title": title, "level": level, "stats": st,
 		"skills": sk, "look": nlook, "ai": ai, "boss": boss,
 	}
+
+## 1.12.0: the factions' own people (assets/models/chars/<model>.fbx, Meshy,
+## same mixamorig rig as the sect models; prompts in
+## assets_src/characters/PROMPT_NHAN_VAT.md). Until a file is in the game the
+## foe keeps its sect's model. Male bodies, so sects with a female model
+## (Nga Mi) keep theirs; named bosses keep their sect's look too.
+const FACTION_MODELS := {
+	"bandit": "Npc_SonTac", "wanderer": "Npc_LangKhach", "official": "Npc_QuanBinh",
+	"snow": "Npc_TuyetSon", "demon": "Npc_MaGiao", "elder": "Npc_TruongLao",
+}
+## Share of a faction's ordinary foes in its own clothes (the rest show the
+## sect they learnt from, so a region is not one face over and over).
+const FACTION_SHARE := 60
+static var test_faction := false   # -- --npcmodel: every eligible foe
+
+static func faction_model(sect_id: String, faction: String, boss: bool, seed_: int) -> String:
+	var m := str(FACTION_MODELS.get(faction, ""))
+	if m == "" or boss or bool(Sects.get_sect(sect_id).look.get("female", false)):
+		return ""
+	if not test_faction and not faction_pick(seed_):
+		return ""
+	return m if Avatar.model_path(m) != "" else ""
+
+## Deterministic per foe. Story seeds are consecutive (1000 + r*10 + s) and
+## Godot hash() kept whole regions together, so mix the bits by hand.
+static func faction_pick(seed_: int) -> bool:
+	var x := (seed_ * 0x9E3779B1) & 0xFFFFFFFF
+	x ^= x >> 15
+	x = (x * 0x85EBCA6B) & 0xFFFFFFFF
+	x ^= x >> 13
+	return x % 100 < FACTION_SHARE
 
 static func random_look(sect_id: String, rng: RandomNumberGenerator, faction: String) -> Dictionary:
 	var female := rng.randf() < (0.8 if sect_id == "nga_mi" else 0.18)

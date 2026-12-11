@@ -36,13 +36,20 @@ const LIST := [
 	{"id": "van_doc", "name": "Vạn Độc Diêm Quân", "title": "Chủ Nhân Độc Cốc", "sect": "duong_mon",
 		"model": "Boss_VanDoc", "tint": Color(0.72, 1.0, 0.6), "theme": "night", "aura": Color(0.5, 1.0, 0.3),
 		"desc": "Lão quái luyện độc trăm năm trong Độc Cốc, da thịt đã hóa xanh vì độc. Ám khí tẩm kịch độc bay ra như mưa, đứng xa cũng không thoát."},
+	# 1.12.0: fourth boss, palms and drunken rushes
+	{"id": "tuy_han", "name": "Túy Hán Cái Vương", "title": "Trưởng Lão Phản Bang", "sect": "cai_bang",
+		"model": "Boss_TuyHan", "tint": Color(1.08, 0.8, 0.58), "theme": "river", "aura": Color(1.0, 0.45, 0.2),
+		"desc": "Trưởng lão Cái Bang bị trục xuất, say khướt quanh năm bên bến sông. Càng say chưởng càng nặng, thân hình khổng lồ lảo đảo mà không ai đẩy ngã nổi."},
 ]
-## Up to 1.8.0 the rotation was the first LEGACY bosses; from ROT_START all of
-## LIST rotate, starting with the newest. A day whose boss differs from what an
-## older app shows gets its own collection (wb_<date>_<id>), so the two never
-## share a pool or a board while players update.
+## Up to 1.8.0 the rotation was the first LEGACY bosses; from ROT_START the
+## first ROT3 bosses rotate (1.8.1–1.11.0), from ROT4_START all of LIST, each
+## time starting with the newest. A day whose boss differs from what an older
+## app shows gets its own collection (wb_<date>_<id>), so the two never share
+## a pool or a board while players update.
 const LEGACY := 2
 const ROT_START := "2026-12-07"
+const ROT3 := 3
+const ROT4_START := "2026-12-21"
 
 static func collection(date := "") -> String:
 	var d := date if date != "" else Daily.today()
@@ -67,7 +74,10 @@ static func rotation(date := "") -> Dictionary:
 	var start := day_index(ROT_START)
 	if di < start:
 		return legacy(date)
-	return LIST[posmod(di - start + LIST.size() - 1, LIST.size())]
+	var s4 := day_index(ROT4_START)
+	if di < s4:
+		return LIST[posmod(di - start + ROT3 - 1, ROT3)]
+	return LIST[posmod(di - s4 + LIST.size() - 1, LIST.size())]
 
 ## The boss an app from 1.8.0 or older shows that day.
 static func legacy(date := "") -> Dictionary:

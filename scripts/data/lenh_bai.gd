@@ -191,23 +191,22 @@ static func _give(h: Dictionary, rw: Dictionary) -> void:
 		if not id in b.top:
 			b.top.append(id)
 	if rw.get("outfit", false):
-		var oid := outfit_id(h)
+		# b.s is still the season being paid out at a rollover
+		var o := Outfits.for_season(str(h.sect), int(b.get("s", season())))
+		var oid := str(o.get("id", ""))
 		if oid != "" and not Outfits.owned(h, oid):
 			var os: Array = h.get("outfits", [])
 			os.append(oid)
 			h.outfits = os
-			rw["outfit_name"] = Outfits.of(str(h.sect))[0].name
+			rw["outfit_name"] = o.name
 		else:
 			h.jade = int(h.jade) + OUTFIT_JADE
 			rw["jade"] = int(rw.get("jade", 0)) + OUTFIT_JADE
 			rw["outfit"] = false
 
-## The sect outfit the Hào Kiệt track ends in ("" if the sect has none in the game).
+## The sect outfit this season's Hào Kiệt track ends in ("" if none in the game).
 static func outfit_id(h: Dictionary) -> String:
-	var l := Outfits.of(str(h.get("sect", "")))
-	if l.is_empty() or not Outfits.available(str(h.sect), str(l[0].id)):
-		return ""
-	return str(l[0].id)
+	return str(Outfits.for_season(str(h.get("sect", "")), season()).get("id", ""))
 
 ## Titles earned from the pass (Titles.met).
 static func has_title(h: Dictionary, id: String) -> bool:

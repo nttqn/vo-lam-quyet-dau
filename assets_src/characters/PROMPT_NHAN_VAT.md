@@ -89,3 +89,86 @@ deep royal blue martial arts uniform with thin gold trim on the collar, cuffs an
 ```
 
 Lưu tên: `<Phai>_<TenBo>.fbx`, ví dụ `ThieuLam_KimCang.fbx`, `VoDang_ThaiCuc.fbx`.
+
+## Bộ đồ cao cấp — đợt 2 (1.12.0, phần thưởng Lệnh Bài Mùa 2 từ 4/1/2027)
+Cách làm giống đợt 1: đính kèm ảnh nhân vật **cơ bản** của phái + PHẦN CHUNG, rồi
+`Same character, same face, same hairstyle and body. New premium outfit: <mô tả>. Keep all the outfit rules above.`
+Mặt hay bị lệch khi tạo lại → nếu lệch nhiều, dùng Meshy **Retexture** trên model cơ bản thay vì tạo mới.
+Mùa 2 dùng bộ của phái đó nếu file có trong game; thiếu file thì Mùa 2 tạm thưởng lại bộ đợt 1 (người đã có nhận 150 Ngọc).
+
+**Thiếu Lâm — Đạt Ma** → `ThieuLam_DatMa.fbx`
+```
+ash grey monk tunic with dark charcoal trim, a turmeric-orange kasaya sash worn diagonally across one shoulder and chest, fastened tight with a round bronze ring, bronze forearm guards, black ebony prayer beads worn tight around the neck, charcoal trousers with grey leg wraps, dark cloth shoes.
+```
+
+**Võ Đang — Huyền Vũ** → `VoDang_HuyenVu.fbx`
+```
+black silk tunic with deep teal panels and silver trim, a silver embroidered Black Tortoise with a coiled serpent on the back, teal sash with a small silver tortoise buckle tied tight, small silver crown on the topknot, black trousers with teal leg wraps, black cloth boots.
+```
+
+**Nga Mi — Bích Liên** → `NgaMi_BichLien.fbx`
+```
+jade green and white silk tunic, silver lotus flowers embroidered along the hem and cuffs, pale green short sash, small jade lotus hairpin in the ponytail, white trousers with jade green leg wraps, light cloth shoes.
+```
+
+**Cái Bang — Túy Tiên** → `CaiBang_TuyTien.fbx`
+```
+wine red tunic with patches of gold brocade stitched on neatly, golden rope belt with a red lacquer wine gourd tied tight at the hip, dark leather bracers, dark red cloth headband, dark brown rolled trousers with leg wraps, straw sandals.
+```
+
+**Đường Môn — Độc Hạt** → `DuongMon_DocHat.fbx`
+```
+blood red and black fitted tunic, a bronze scorpion embroidered on the back, slim black leather chest harness with small flat throwing knives, bronze forearm bracers, crimson cloth mask covering the lower face, black trousers with red leg wraps, black boots.
+```
+
+**Vovinam — Bạch Đai** → `Vovinam_BachDai.fbx` (nhớ đổi "Ancient Chinese wuxia martial artist." thành "Vietnamese martial artist.")
+```
+plain white martial arts uniform with thin royal blue trim on the collar and cuffs, a stylized royal blue Lac bird embroidered on the back, white cloth belt tied in a flat knot at the front, white cloth wraps on both hands and wrists, matching white trousers. Barefoot. No logo, no text on the clothes.
+```
+
+## Người các phe trong cốt truyện (1.12.0)
+Đối thủ thường (không phải trùm vùng) của mỗi phe mặc đồ phe mình thay cho đồ môn phái
+(khoảng 1/3 – 3/5 số trận mỗi vùng, cộng Phó Bản / Kỳ Ngộ / Lôi Đài). **Nam cả** (đối thủ Nga Mi vẫn dùng model Nga Mi).
+Vũ khí game tự gắn theo võ công. Làm như phái: đính kèm ảnh **Thiếu Lâm** + PHẦN CHUNG + phần dưới.
+Thiếu file nào thì phe đó vẫn dùng model môn phái như cũ.
+
+| Phe | Vùng | Tên file |
+|---|---|---|
+| Sơn tặc | 1 Thiếu Thất Sơn Cước, 5 Đại Mạc, Phó Bản mỏ | `Npc_SonTac.fbx` |
+| Lãng khách | 2 Trúc Lâm | `Npc_LangKhach.fbx` |
+| Quan binh | 3 Trường Giang | `Npc_QuanBinh.fbx` |
+| Tuyết Sơn | 4 Thiên Sơn, Phó Bản băng | `Npc_TuyetSon.fbx` |
+| Ma Giáo | 6 Ma Giáo, 8 Nguyệt Ảnh Cốc, Phó Bản độc | `Npc_MaGiao.fbx` |
+| Trưởng lão (tùy chọn) | 7 Thiên Trụ Phong | `Npc_TruongLao.fbx` |
+
+Ưu tiên làm theo thứ tự trên (vùng 1–2 đông người chơi nhất).
+
+**Sơn tặc** → `Npc_SonTac.fbx`
+```
+Mountain bandit, burly rough man in his thirties with a thick black stubble beard and a scar across one cheek, fierce grin. Worn brown hemp sleeveless jacket over a dark undershirt, hardened leather chest plate with iron studs, red cloth headband tied around messy short hair, thick leather belt with an iron buckle, leather forearm wraps, dark brown trousers tucked into straw-rope leg wraps, rough cloth shoes.
+```
+
+**Lãng khách** → `Npc_LangKhach.fbx`
+```
+Wandering swordsman, lean man in his late twenties, weathered calm face with light stubble, long black hair tied in a low ponytail. Faded grey-blue travel tunic with a short dark grey half-cape fastened tight over one shoulder (ending at the waist), dark sash, a small cloth bundle strapped flat on the back, worn leather bracers, grey trousers with cloth leg wraps, dusty cloth boots. No hat.
+```
+
+**Quan binh** → `Npc_QuanBinh.fbx`
+```
+Imperial soldier of an ancient Chinese garrison, sturdy man in his thirties, stern clean-shaven face. Short dark red padded tunic under a steel lamellar breastplate and shoulder plates that hug the body, a round bronze badge on the chest, black cloth soldier cap tied close to the head, steel bracers, black belt, dark trousers tucked into black boots with short shin guards.
+```
+
+**Tuyết Sơn** → `Npc_TuyetSon.fbx`
+```
+Snow mountain sect fighter, tall pale man with sharp cold eyes, short neat black hair under a fitted white fur cap. White quilted winter tunic with pale ice-blue trim and a short white fur collar, light silver scale vest, pale blue sash, white fur-lined bracers, light grey trousers with white leg wraps, white fur-trimmed boots.
+```
+
+**Ma Giáo** → `Npc_MaGiao.fbx`
+```
+Demon cult enforcer, lean menacing man with pale skin and dark eye makeup, black hair in a tight topknot with a small red metal crown. Fitted black tunic with blood red trim and a red flame pattern on the hem, black leather chest straps with a small red demon-face medallion, dark red sash, plain black leather bracers, black trousers with red leg wraps, black boots. A black cloth mask covering the lower face.
+```
+
+**Trưởng lão** (tùy chọn) → `Npc_TruongLao.fbx`
+```
+Venerable martial arts elder, old man with long white eyebrows, a tidy white beard reaching the upper chest, white hair in a neat topknot with a jade pin. Dignified dark brown and gold-trimmed tunic, wide dark sash with a small jade pendant tied tight, plain brown trousers with cloth leg wraps, black cloth shoes. Straight posture.
+```
