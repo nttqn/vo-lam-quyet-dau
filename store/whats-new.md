@@ -2,6 +2,34 @@
 
 Play: ≤ 500 ký tự mỗi ngôn ngữ. App Store: ô "What's New in This Version" của từng localization.
 
+## 1.12.0 (29) — Google Play + App Store
+
+Cùng một nội dung cho cả hai cửa hàng (không emoji, gạch đầu dòng •).
+
+**vi-VN / Vietnamese**
+• Đối thủ mới trên đường hành hiệp: Sơn Tặc, Lãng Khách, Quan Binh, Tuyết Sơn, Ma Giáo và Trưởng Lão có ngoại hình riêng, không còn toàn gương mặt môn phái.
+• Boss Thế Giới thứ tư từ 21/12: Túy Hán Cái Vương, càng say chưởng càng nặng. Bốn boss luân phiên mỗi ngày.
+• Mỗi môn phái có thêm một Y Phục cao cấp, là phần thưởng bậc 30 Hào Kiệt của Lệnh Bài Mùa 2 (từ 4/1).
+• Lệnh Bài ghi rõ Y Phục của mùa.
+
+**en-US / English (U.S.)**
+• New foes on your journey: bandits, wanderers, imperial soldiers, Snow Mountain fighters, Demon Cult enforcers and elders now have their own looks instead of sect faces.
+• Fourth World Boss from December 21: the Drunken Beggar King. The drunker he gets, the heavier his palms. Four bosses take turns daily.
+• A second premium outfit for every sect, the tier 30 Hero reward of Token Pass Season 2 (from January 4).
+• The Token Pass now names the season's outfit.
+
+**zh-TW / Chinese (Traditional)**
+• 江湖新對手：山賊、浪客、官兵、雪山派、魔教與長老都有專屬外型，不再只是各門派的面孔。
+• 第四位世界首領 12 月 21 日登場：醉漢丐王，越醉掌力越重。四位首領每日輪替。
+• 每個門派新增一套高級服飾，為武林令牌第 2 季（1 月 4 日起）豪傑第 30 階獎勵。
+• 令牌畫面會顯示本季的服飾。
+
+**ko-KR / Korean**
+• 강호의 새로운 상대: 산적, 낭객, 관병, 설산파, 마교, 장로가 문파 얼굴 대신 고유한 모습으로 등장합니다.
+• 네 번째 월드 보스가 12월 21일부터 등장: 취한개왕. 취할수록 장력이 무거워집니다. 네 보스가 매일 번갈아 나옵니다.
+• 문파마다 두 번째 고급 의상 추가. 무림 영패 시즌 2(1월 4일부터) 호걸 30단계 보상입니다.
+• 영패 화면에 이번 시즌 의상이 표시됩니다.
+
 ## 1.11.0 (28) — Google Play + App Store
 
 Cùng một nội dung cho cả hai cửa hàng (không emoji, gạch đầu dòng •).
