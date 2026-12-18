@@ -1,0 +1,216 @@
+name: iOS build
+
+# Free Actions minutes: this PUBLIC repo builds the game from the PRIVATE
+# repo nttqn/vo-lam-quyet-dau-src (public repos run Actions for free).
+# Only people with write access can start it (workflow_dispatch only, no
+# pull_request triggers: never add one, forks must not reach the secrets).
+# Secrets needed here: SRC_TOKEN = fine-grained token, repo
+# vo-lam-quyet-dau-src only, Contents read+write; plus the signing secrets.
+# Builds go to the Releases of the PRIVATE repo, never to this repo:
+# no artifacts, no caches (they would be readable by everyone).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag, branch or commit of vo-lam-quyet-dau-src (e.g. v1.16.0)"
+        type: string
+        default: main
+      upload_ios:
+        description: "Also upload the signed IPA to TestFlight / App Store Connect"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: "4.7.2"
+      APPSTORE_TEAM_ID: ${{ secrets.APPSTORE_TEAM_ID || 'WGZYDZH4KR' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nttqn/vo-lam-quyet-dau-src
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.SRC_TOKEN }}
+          persist-credentials: false
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Install Godot and export templates
+        run: |
+          set -e
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          curl -sSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          unzip -q godot.zip
+          echo "GODOT=$PWD/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+          curl -sSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          tdir="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$tdir"
+          unzip -q templates.tpz
+          mv templates/* "$tdir/"
+          test -f "$tdir/ios.zip"
+          rm templates.tpz
+          ls -la "$tdir"
+
+      # Signing: the team-wide Apple Distribution certificate (.p12) and the
+      # "App Store" profile for com.trungsmail.volamquyetdau. Without them the
+      # job only exports the Xcode project (a compile check of the export).
+      - name: Signing setup
+        id: signing
+        env:
+          IOS_DIST_P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -e
+          if [ -z "$IOS_DIST_P12_BASE64" ] || [ -z "$IOS_PROVISIONING_PROFILE_BASE64" ] || [ -z "$APPSTORE_TEAM_ID" ]; then
+            echo "::warning::iOS signing secrets not set - exporting the Xcode project only, no .ipa"
+            sed -i '' 's|^application/export_project_only=false|application/export_project_only=true|' export_presets.cfg
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 -d > profile.mobileprovision
+          security cms -D -i profile.mobileprovision > profile.plist
+          uuid=$(/usr/libexec/PlistBuddy -c "Print :UUID" profile.plist)
+          name=$(/usr/libexec/PlistBuddy -c "Print :Name" profile.plist)
+          appid=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" profile.plist)
+          echo "Profile: $name ($uuid) for $appid"
+          if [ "$appid" != "${APPSTORE_TEAM_ID}.com.trungsmail.volamquyetdau" ]; then
+            echo "::error::profile is for $appid, expected ${APPSTORE_TEAM_ID}.com.trungsmail.volamquyetdau"
+            exit 1
+          fi
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp profile.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
+          sed -i '' \
+            -e "s|^application/app_store_team_id=.*|application/app_store_team_id=\"$APPSTORE_TEAM_ID\"|" \
+            -e "s|^application/provisioning_profile_uuid_release=.*|application/provisioning_profile_uuid_release=\"$uuid\"|" \
+            export_presets.cfg
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Import signing certificate
+        if: steps.signing.outputs.configured == 'true'
+        uses: apple-actions/import-codesign-certs@v3
+        with:
+          p12-file-base64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          p12-password: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+
+      # The Poing AdMob addon's iOS binaries live in addons/admob/ios/bin, which
+      # its own .gitignore hides: without this step the exporter finds no
+      # library and the app ships with no ads (as up to 1.3.2).
+      - name: AdMob iOS library
+        run: |
+          set -e
+          curl -sSL -o admob-ios.zip https://github.com/poingstudios/godot-admob-plugin/releases/download/v5.1.0/ios-template-v${GODOT_VERSION}.zip
+          mkdir -p addons/admob/ios/bin
+          unzip -q -o admob-ios.zip "ads/*" -d addons/admob/ios/bin
+          ls -R addons/admob/ios/bin | head -20
+
+      # In-app purchases: VLStoreKit GDExtension (static lib in an xcframework)
+      # into addons/vl_storekit/ together with its .gdextension file.
+      - name: Build StoreKit extension
+        run: bash ios_plugins/vl_storekit/build.sh
+
+      - name: Import project
+        run: |
+          "$GODOT" --headless --path . --import || true
+          "$GODOT" --headless --path . --import || true
+
+      # Godot writes the Xcode project, then runs xcodebuild archive and
+      # -exportArchive itself (manual signing from the preset).
+      - name: Export iOS
+        shell: bash
+        run: |
+          set -e
+          mkdir -p build/ios
+          echo "extension_list.cfg:"; cat .godot/extension_list.cfg || echo "(none)"
+          "$GODOT" --headless --path . --export-release "iOS" build/ios/vo-lam-quyet-dau.ipa 2>&1 | tee export.log
+          grep -E "error:|ERROR:|Undefined symbol|ld: " export.log | grep -v "No GDExtension library found" | head -15 | sed 's/^/::warning::/' || true
+          ls -la build/ios
+          plist=$(ls build/ios/vo-lam-quyet-dau/vo-lam-quyet-dau-Info.plist 2>/dev/null || true)
+          [ -n "$plist" ] && plutil -p "$plist" | grep -E "Orientation|FullScreen|Version|Identifier|DisplayName|NonExempt" -A0 || true
+          if [ "${{ steps.signing.outputs.configured }}" = "true" ]; then
+            test -f build/ios/vo-lam-quyet-dau.ipa
+            # the shipped binary must carry StoreKit (shop) and the AdMob app id (ads)
+            rm -rf ipa_x && mkdir ipa_x && unzip -q build/ios/vo-lam-quyet-dau.ipa -d ipa_x
+            app=$(ls -d ipa_x/Payload/*.app)
+            exe="$app/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+            otool -L "$exe" | grep -E "StoreKit|GoogleMobileAds" || true
+            otool -L "$exe" | grep -q StoreKit.framework || { echo "::error::StoreKit not linked"; exit 1; }
+            # diagnostics (annotations: logs need auth to read)
+            proj=$(ls -d build/ios/*.xcodeproj 2>/dev/null | head -1)
+            echo "::warning::pbxproj vlstorekit refs: $(grep -c vlstorekit "$proj/project.pbxproj" 2>/dev/null || echo none)"
+            echo "::warning::entry code: $(grep -rl vl_storekit_init build/ios --include=*.cpp --include=*.mm 2>/dev/null | head -3 | paste -sd ' ' -)"
+            echo "::warning::export.log gdext: $(grep -iE 'gdextension|vl_storekit|xcframework' export.log | grep -v 'dynamic library not found' | head -5 | paste -sd '|' -)"
+            n=$(strings -a "$exe" | grep -c VLSKObserver || true)
+            echo "::warning::VLSKObserver strings: $n"
+            [ "$n" -gt 0 ] || { echo "::error::VLStoreKit extension missing from the binary"; exit 1; }
+            /usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$app/Info.plist" || echo "::warning::no GADApplicationIdentifier (no ads)"
+          fi
+
+      # Godot only localizes the app name, so the ATT prompt would be
+      # Vietnamese everywhere. Put ci/ios_strings/<lang>.lproj/InfoPlist.strings
+      # (name + NSUserTrackingUsageDescription) into the signed .app, then
+      # re-sign the app bundle with the same identity and entitlements.
+      - name: Localize Info.plist strings
+        if: steps.signing.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -e
+          rm -rf ipa_l && mkdir ipa_l && unzip -q build/ios/vo-lam-quyet-dau.ipa -d ipa_l
+          app=$(ls -d ipa_l/Payload/*.app)
+          for d in ci/ios_strings/*.lproj; do
+            mkdir -p "$app/$(basename "$d")"
+            cp "$d/InfoPlist.strings" "$app/$(basename "$d")/InfoPlist.strings"
+            plutil -lint "$app/$(basename "$d")/InfoPlist.strings"
+          done
+          codesign -d --entitlements :- "$app" > ent.plist 2>/dev/null
+          plutil -lint ent.plist
+          identity=$(codesign -dvv "$app" 2>&1 | sed -n 's/^Authority=\(Apple Distribution.*\)$/\1/p' | head -1)
+          echo "Re-signing with: $identity"
+          codesign -f -s "$identity" --entitlements ent.plist --generate-entitlement-der "$app"
+          codesign --verify --strict --verbose=2 "$app"
+          ls "$app" | grep lproj | paste -sd ' ' - | sed 's/^/::warning::lproj: /'
+          rm build/ios/vo-lam-quyet-dau.ipa
+          (cd ipa_l && zip -qry ../build/ios/vo-lam-quyet-dau.ipa .)
+          ls -la build/ios/vo-lam-quyet-dau.ipa
+
+      # Builds go to a GitHub release (tag builds: the tag's release, manual
+      # runs: build-<sha>), not artifacts: the private repos' 500 MB artifact
+      # quota filled up (2026-12-15). Release files do not count toward it.
+      - name: Attach IPA to the GitHub release
+        if: steps.signing.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SRC_TOKEN }}
+          GH_REPO: nttqn/vo-lam-quyet-dau-src
+          REF: ${{ inputs.ref }}
+        run: |
+          set -e
+          SHA=$(git rev-parse HEAD)
+          if [[ "$REF" =~ ^v[0-9] ]]; then TAG="$REF"; else TAG="build-${SHA::7}"; fi
+          mkdir -p dist
+          for f in build/ios/*.ipa; do cp "$f" "dist/vo-lam-quyet-dau-$TAG.ipa"; done
+          gh release create "$TAG" --target "$SHA" --prerelease --title "$TAG" \
+            --notes "CI build of ${SHA::7} (public builder)" 2> /dev/null || gh release view "$TAG" > /dev/null
+          gh release upload "$TAG" --clobber dist/*
+          echo "::notice::Builds attached to release $TAG (Releases page of vo-lam-quyet-dau-src)"
+
+      - name: Upload to TestFlight
+        if: steps.signing.outputs.configured == 'true' && inputs.upload_ios == true
+        env:
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+        run: |
+          set -e
+          mkdir -p ~/private_keys
+          echo "$APPSTORE_API_KEY_P8" | base64 -d > ~/private_keys/AuthKey_${APPSTORE_API_KEY_ID}.p8
+          xcrun altool --upload-app -f build/ios/vo-lam-quyet-dau.ipa -t ios \
+            --apiKey "$APPSTORE_API_KEY_ID" --apiIssuer "$APPSTORE_API_ISSUER_ID"

@@ -1,0 +1,155 @@
+name: Android build
+
+# Free Actions minutes: this PUBLIC repo builds the game from the PRIVATE
+# repo nttqn/vo-lam-quyet-dau-src (public repos run Actions for free).
+# Only people with write access can start it (workflow_dispatch only, no
+# pull_request triggers: never add one, forks must not reach the secrets).
+# Secrets needed here: SRC_TOKEN = fine-grained token, repo
+# vo-lam-quyet-dau-src only, Contents read+write; plus the signing secrets.
+# Builds go to the Releases of the PRIVATE repo, never to this repo:
+# no artifacts, no caches (they would be readable by everyone).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag, branch or commit of vo-lam-quyet-dau-src (e.g. v1.16.0)"
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nttqn/vo-lam-quyet-dau-src
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.SRC_TOKEN }}
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Godot and export templates
+        run: |
+          set -e
+          base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          wget -q "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+          wget -q "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          tdir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$tdir"
+          mv templates/* "$tdir/"
+          ls "$tdir" | head -30
+
+      - name: Editor settings (Android SDK + Java)
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          for f in editor_settings-4.tres editor_settings-4.7.tres; do
+            cat > "$HOME/.config/godot/$f" <<EOT
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOT
+            sed -i 's/^          //' "$HOME/.config/godot/$f"
+          done
+          cat "$HOME/.config/godot/editor_settings-4.7.tres"
+
+      - name: AdMob Android library (Poing Studios plugin)
+        run: |
+          set -e
+          wget -q https://github.com/poingstudios/godot-admob-plugin/releases/download/v5.1.0/android-template-v${GODOT_VERSION}.zip -O admob-android.zip
+          mkdir -p addons/admob/android/bin
+          unzip -q -o admob-android.zip "ads/*" -d addons/admob/android/bin
+          ls -R addons/admob/android/bin | head
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+          cache-disabled: true
+
+      - name: Google sign-in plugin (VLGoogleAuth AAR)
+        run: |
+          set -e
+          cd android_plugins/google_auth
+          gradle --no-daemon assembleRelease
+          mkdir -p ../../addons/VLGoogleAuth/bin
+          cp build/outputs/aar/*-release.aar ../../addons/VLGoogleAuth/bin/VLGoogleAuth-release.aar
+          ls -la ../../addons/VLGoogleAuth/bin
+
+      - name: Import project
+        run: |
+          ./godot --headless --path . --import || true
+          ./godot --headless --path . --import || true
+
+      - name: Balance smoke test (AI vs AI)
+        run: ./godot --headless --path . --script res://tools/sim.gd -- --n=1 --lvl=12
+
+      - name: Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "EXPORT_MODE=release" >> "$GITHUB_ENV"
+          else
+            echo "::warning::KEYSTORE_BASE64 secret not set - building a debug-signed APK"
+            # fixed debug key (ci/debug.p12) so every debug APK installs over the previous one
+            keytool -importkeystore -noprompt -srckeystore ci/debug.p12 -srcstoretype PKCS12 -srcstorepass android \
+              -destkeystore "$RUNNER_TEMP/debug.keystore" -deststoretype JKS -deststorepass android -destkeypass android -alias androiddebugkey
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+            echo "EXPORT_MODE=debug" >> "$GITHUB_ENV"
+          fi
+
+      - name: Export APK
+        run: |
+          mkdir -p build
+          ./godot --headless --path . --install-android-build-template --export-$EXPORT_MODE "Android" build/vo-lam-quyet-dau.apk
+          # Play Store bundle from the same preset
+          sed -i 's|^gradle_build/export_format=0|gradle_build/export_format=1|' export_presets.cfg
+          ./godot --headless --path . --install-android-build-template --export-$EXPORT_MODE "Android" build/vo-lam-quyet-dau.aab
+          ls -la build
+
+      # Builds go to a GitHub release (tag builds: the tag's release, manual
+      # runs: build-<sha>), not artifacts: the private repos' 500 MB artifact
+      # quota filled up (2026-12-15). Release files do not count toward it.
+      - name: Attach APK + AAB to the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.SRC_TOKEN }}
+          GH_REPO: nttqn/vo-lam-quyet-dau-src
+          REF: ${{ inputs.ref }}
+        run: |
+          set -e
+          SHA=$(git rev-parse HEAD)
+          if [[ "$REF" =~ ^v[0-9] ]]; then TAG="$REF"; else TAG="build-${SHA::7}"; fi
+          mkdir -p dist
+          for f in build/*.apk; do cp "$f" "dist/vo-lam-quyet-dau-$TAG.apk"; done
+          for f in build/*.aab; do cp "$f" "dist/vo-lam-quyet-dau-$TAG.aab"; done
+          gh release create "$TAG" --target "$SHA" --prerelease --title "$TAG" \
+            --notes "CI build of ${SHA::7} (public builder)" 2> /dev/null || gh release view "$TAG" > /dev/null
+          gh release upload "$TAG" --clobber dist/*
+          echo "::notice::Builds attached to release $TAG (Releases page of vo-lam-quyet-dau-src)"
