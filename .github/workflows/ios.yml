@@ -194,11 +194,13 @@ jobs:
         run: |
           set -e
           SHA=$(git rev-parse HEAD)
-          if [[ "$REF" =~ ^v[0-9] ]]; then TAG="$REF"; else TAG="build-${SHA::7}"; fi
+          # an existing tag (v*) is used as is: passing --target makes GitHub treat it
+          # like creating a ref, which a token without Workflows permission may not do
+          if [[ "$REF" =~ ^v[0-9] ]]; then TAG="$REF"; TARGET=(); else TAG="build-${SHA::7}"; TARGET=(--target "$SHA"); fi
           mkdir -p dist
           for f in build/ios/*.ipa; do cp "$f" "dist/vo-lam-quyet-dau-$TAG.ipa"; done
           # existing release (e.g. a re-run) is reused; errors are shown, not hidden
-          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --target "$SHA" --prerelease --title "$TAG" \
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" "${TARGET[@]}" --prerelease --title "$TAG" \
             --notes "CI build of ${SHA::7} (public builder)"
           gh release upload "$TAG" --clobber dist/*
           echo "::notice::Builds attached to release $TAG (Releases page of vo-lam-quyet-dau-src)"
