@@ -51,7 +51,8 @@ jobs:
           persist-credentials: false
 
       - name: Xcode version
-        run: xcodebuild -version
+        run: |
+          echo "::warning::$(xcodebuild -version | paste -sd " " -) on $(uname -m)"
 
       - name: Install Godot and export templates
         run: |
@@ -139,8 +140,15 @@ jobs:
           set -e
           mkdir -p build/ios
           echo "extension_list.cfg:"; cat .godot/extension_list.cfg || echo "(none)"
-          "$GODOT" --headless --path . --export-release "iOS" build/ios/vo-lam-quyet-dau.ipa 2>&1 | tee export.log
-          grep -E "error:|ERROR:|Undefined symbol|ld: " export.log | grep -v "No GDExtension library found" | head -15 | sed 's/^/::warning::/' || true
+          rc=0
+          "$GODOT" --headless --path . --export-release "iOS" build/ios/vo-lam-quyet-dau.ipa > export.log 2>&1 || rc=$?
+          cat export.log
+          grep -E "error:|ERROR:|Undefined symbol|ld: |BUILD FAILED|ARCHIVE FAILED|EXPORT FAILED|\*\* .* FAILED" export.log | grep -v "No GDExtension library found" | head -20 | sed 's/^/::warning::/' || true
+          if [ "$rc" != 0 ]; then
+            echo "::error::Godot export exited $rc; last lines:"
+            tail -12 export.log | sed 's/^/::error::/'
+            exit "$rc"
+          fi
           ls -la build/ios
           plist=$(ls build/ios/vo-lam-quyet-dau/vo-lam-quyet-dau-Info.plist 2>/dev/null || true)
           [ -n "$plist" ] && plutil -p "$plist" | grep -E "Orientation|FullScreen|Version|Identifier|DisplayName|NonExempt" -A0 || true
