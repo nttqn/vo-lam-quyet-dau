@@ -52,6 +52,17 @@ jobs:
 
       - name: Xcode version
         run: |
+          # Godot 4.7 iOS templates are built with the iOS 26 SDK (CADynamicRange,
+          # MTLTensorDomain): linking with an older Xcode fails. The Intel image
+          # defaults to Xcode 16, so pick the newest installed stable Xcode 26+.
+          x=$(ls -d /Applications/Xcode_[0-9]*.app 2>/dev/null | grep -E "/Xcode_[0-9]+(\.[0-9]+)*\.app$" | sed -E "s#.*/Xcode_([0-9.]+)\.app#\1#" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
+          echo "installed: $(ls -d /Applications/Xcode*.app | paste -sd " " -)"
+          if [ -n "$x" ] && [ "${x%%.*}" -ge 26 ]; then
+            sudo xcode-select -s "/Applications/Xcode_$x.app"
+          elif ! xcodebuild -version | grep -qE "Xcode (2[6-9]|[3-9][0-9])"; then
+            echo "::error::No Xcode 26+ on this runner (needed by Godot 4.7 iOS templates); try runner macos-latest"
+            exit 1
+          fi
           echo "::warning::$(xcodebuild -version | paste -sd " " -) on $(uname -m)"
 
       - name: Install Godot and export templates
